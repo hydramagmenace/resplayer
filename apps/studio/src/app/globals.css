@@ -1,0 +1,290 @@
+@import "tailwindcss";
+@import "@resplayer/ui/tokens.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --text-brand-link: #4338ca;
+  --surface-glass: rgba(255, 255, 255, 0.86);
+  --surface-browser: #f8f7f4;
+  --border-strong: #d4d1c7;
+  --sandbox-ring: #4f46e5;
+  --sandbox-ring-bg: rgba(79, 70, 229, 0.08);
+  --backdrop: rgba(24, 24, 27, 0.42);
+  --input-bg: #ffffff;
+}
+
+[data-theme="dark"] {
+  --text-brand-link: #a5b4fc;
+  --surface-glass: rgba(23, 25, 35, 0.84);
+  --surface-browser: #12141d;
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --sandbox-ring: #818cf8;
+  --sandbox-ring-bg: rgba(99, 102, 241, 0.16);
+  --backdrop: rgba(0, 0, 0, 0.62);
+  --input-bg: #12141d;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-size: var(--text-body);
+    line-height: var(--text-body-lh);
+    transition: background-color 180ms var(--ease-press), color 180ms var(--ease-press);
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    color: var(--text-primary);
+  }
+
+  code, pre, .font-mono-adv {
+    font-family: var(--font-mono);
+  }
+
+  button, a, input, select, textarea {
+    font-family: inherit;
+  }
+}
+
+.studio-container {
+  width: 100%;
+  max-width: 1040px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+@media (min-width: 640px) {
+  .studio-container {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+.studio-input {
+  width: 100%;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--input-bg);
+  color: var(--text-primary);
+  padding: 10px 12px;
+  font-size: 1rem;
+  line-height: 1.375rem;
+  transition: border-color 140ms var(--ease-press), box-shadow 140ms var(--ease-press);
+}
+
+@media (min-width: 641px) {
+  .studio-input {
+    font-size: 0.9375rem;
+  }
+}
+
+.studio-input::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.72;
+}
+
+.studio-input:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px var(--brand-glow);
+}
+
+.studio-label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.studio-helper {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  line-height: 1.3;
+}
+
+.studio-link {
+  color: var(--text-brand-link);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.studio-link:hover {
+  text-decoration: underline;
+}
+
+.studio-dot-pulse {
+  position: relative;
+}
+
+.studio-dot-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.3;
+  animation: rl-soft-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes rl-soft-pulse {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.32;
+  }
+  50% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.sandbox-grid-bg {
+  background-image: radial-gradient(var(--border-hairline) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.sandbox-edit-active {
+  cursor: crosshair;
+}
+
+.sandbox-editable {
+  position: relative;
+  border-radius: 8px;
+  transition: background-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+.sandbox-edit-active .sandbox-editable {
+  cursor: pointer;
+}
+
+.sandbox-edit-active .sandbox-editable:hover,
+.sandbox-edit-active .sandbox-editable:focus-visible {
+  background-color: var(--sandbox-ring-bg);
+  outline: none;
+}
+
+.popover-surface {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 16px;
+  box-shadow: var(--shadow-popover);
+}
+
+.studio-divider {
+  border-top: 1px solid var(--border-hairline);
+}
+
+.studio-nav-pill {
+  position: relative;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: color 140ms var(--ease-press), background-color 140ms var(--ease-press);
+}
+
+.studio-nav-pill:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-subtle);
+}
+
+.studio-nav-pill--active {
+  color: var(--text-primary);
+  font-weight: 600;
+  background-color: var(--bg-subtle);
+}
+
+.studio-bottom-nav {
+  background: var(--surface-glass);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border-top: 1px solid var(--border-hairline);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.studio-bottom-nav-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 44px;
+  min-width: 0;
+  flex: 1;
+  padding: 8px 4px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 140ms var(--ease-press), background-color 140ms var(--ease-press);
+}
+
+.studio-bottom-nav-link:hover {
+  color: var(--text-primary);
+}
+
+.studio-bottom-nav-link--active {
+  color: var(--text-brand-link);
+  font-weight: 600;
+  background-color: var(--brand-glow);
+}
+
+.rl-chip__before,
+.rl-chip__after {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .rl-card {
+    padding: 18px;
+  }
+
+  .rl-mode-switch__option {
+    padding: 8px 12px;
+    min-height: 40px;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 767px) {
+  .rl-toast {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 24px);
+    width: max-content;
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-dot-pulse::after {
+    animation: none;
+    opacity: 0;
+  }
+}

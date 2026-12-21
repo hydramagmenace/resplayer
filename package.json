@@ -1,26 +1,29 @@
 {
-  "name": "br-edits",
+  "name": "resplayer",
   "version": "0.1.0",
   "private": true,
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=20"
   },
-  "dependencies": {
-    "next": "16.5.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "playwright test",
+    "db:migrate": "pnpm --filter @resplayer/database migrate:dev",
+    "db:generate": "pnpm --filter @resplayer/database generate",
+    "db:seed": "pnpm --filter @resplayer/database seed"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^10",
-    "eslint-config-next": "16.5.1",
-    "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "@axe-core/playwright": "^4.10.1",
+    "@playwright/test": "^1.51.1",
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.3",
+    "turbo": "^2.5.0",
+    "typescript": "^5.8.0",
+    "vitest": "3.2.6"
   }
 }

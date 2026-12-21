@@ -1,0 +1,181 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WorkspaceRole {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+enum StorageDriver {
+  LOCAL_STORAGE
+  INDEXED_DB
+  SESSION_STORAGE
+}
+
+enum MatchType {
+  EXACT
+  GLOB
+  REGEX
+  GRAPHQL_OPERATION
+}
+
+enum OverrideMode {
+  FULL_REPLACE
+  JSON_PATCH
+  DOM_PATCH
+  PASS_THROUGH
+}
+
+model User {
+  id            String            @id @default(cuid())
+  email         String            @unique
+  passwordHash  String
+  displayName   String?
+  avatarUrl     String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  memberships   WorkspaceMember[]
+  refreshTokens RefreshToken[]
+  createdRules  OverrideRule[]    @relation("RuleAuthor")
+}
+
+model RefreshToken {
+  id         String   @id @default(cuid())
+  userId     String
+  tokenHash  String   @unique
+  deviceName String?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Workspace {
+  id        String            @id @default(cuid())
+  name      String
+  slug      String            @unique
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  members   WorkspaceMember[]
+  origins   TargetOrigin[]
+}
+
+model WorkspaceMember {
+  id          String        @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        WorkspaceRole @default(OWNER)
+  joinedAt    DateTime      @default(now())
+
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+}
+
+model TargetOrigin {
+  id          String            @id @default(cuid())
+  workspaceId String
+  origin      String            // e.g., "https://shop.example.com"
+  label       String?           // Friendly name e.g., "My Online Store"
+  faviconUrl  String?           // Shown on consumer dashboard cards
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  sessions    OverrideSession[]
+
+  @@unique([workspaceId, origin])
+}
+
+model OverrideSession {
+  id                String           @id @default(cuid())
+  originId          String
+  name              String           // Plain-English name e.g., "Client Demo"
+  description       String?
+  isEnabled         Boolean          @default(true)
+  livePreviewBypass Boolean          @default(false)
+  storageDriver     StorageDriver    @default(LOCAL_STORAGE)
+  version           Int              @default(1)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  origin            TargetOrigin     @relation(fields: [originId], references: [id], onDelete: Cascade)
+  rules             OverrideRule[]
+  snapshots         SharedSnapshot[]
+
+  @@index([originId, isEnabled])
+}
+
+model OverrideRule {
+  id               String         @id @default(cuid())
+  sessionId        String
+  authorId         String?
+  name             String         // Friendly label e.g., "Changed Header Price"
+  originalPreview  String?        // Human-readable "Before" value for UI cards
+  editedPreview    String?        // Human-readable "After" value for UI cards
+  enabled          Boolean        @default(true)
+  priority         Int            @default(100)
+  mode             OverrideMode   @default(JSON_PATCH)
+
+  matchType        MatchType      @default(GLOB)
+  urlPattern       String
+  httpMethod       String         @default("ANY")
+  graphqlOperation String?
+
+  statusCode       Int            @default(200)
+  responseHeaders  Json?
+  payload          Json?
+  latencyMs        Int            @default(0)
+
+  domSelector      String?
+  domPatch         Json?
+
+  version          Int            @default(1)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  session          OverrideSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  author           User?           @relation("RuleAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  revisions        RuleRevision[]
+
+  @@index([sessionId, enabled, priority])
+}
+
+model RuleRevision {
+  id              String       @id @default(cuid())
+  ruleId          String
+  versionNumber   Int
+  snapshotPayload Json
+  changeNote      String?
+  createdAt       DateTime     @default(now())
+
+  rule            OverrideRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@unique([ruleId, versionNumber])
+}
+
+model SharedSnapshot {
+  id          String          @id @default(cuid())
+  sessionId   String
+  shareToken  String          @unique
+  title       String
+  frozenRules Json
+  expiresAt   DateTime?
+  createdAt   DateTime        @default(now())
+
+  session     OverrideSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}

@@ -1,0 +1,91 @@
+name: Verify & Deploy Cloud API
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "apps/api/**"
+      - "packages/database/**"
+      - "packages/shared/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/deploy-api.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "apps/api/**"
+      - "packages/database/**"
+      - "packages/shared/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/deploy-api.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: resplayer_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d resplayer_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/resplayer_test?schema=public
+      JWT_ACCESS_SECRET: ci-access-secret-minimum-32-chars-value-0001
+      JWT_REFRESH_SECRET: ci-refresh-secret-minimum-32-chars-value-0002
+      GITHUB_PAGES_ORIGIN: https://example.github.io
+      CHROME_EXTENSION_ID: test-extension-id
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client & build workspace packages
+        run: |
+          pnpm --filter @resplayer/shared build
+          pnpm --filter @resplayer/database build
+
+      - name: Run Prisma migrations
+        run: pnpm --filter @resplayer/database migrate:deploy
+
+      - name: Typecheck packages and API
+        run: |
+          pnpm --filter @resplayer/shared typecheck
+          pnpm --filter @resplayer/database typecheck
+          pnpm --filter @resplayer/api typecheck
+
+      - name: Run Vitest unit and API integration tests
+        run: |
+          pnpm --filter @resplayer/shared test
+          pnpm --filter @resplayer/api test
+
+      - name: Build @resplayer/api
+        run: pnpm --filter @resplayer/api build

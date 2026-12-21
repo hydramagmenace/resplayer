@@ -1,0 +1,32 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": ["tsconfig.base.json"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "env": [
+        "NEXT_PUBLIC_API_URL",
+        "NEXT_PUBLIC_BASE_PATH",
+        "NEXT_PUBLIC_EXTENSION_ID",
+        "DATABASE_URL",
+        "GITHUB_PAGES_ORIGIN",
+        "CUSTOM_STUDIO_ORIGIN",
+        "CHROME_EXTENSION_ID"
+      ],
+      "outputs": [".next/**", "!.next/cache/**", "out/**", "dist/**", "release/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "lint": {
+      "dependsOn": ["^build"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
+    "test": {
+      "dependsOn": ["^build"]
+    }
+  }
+}

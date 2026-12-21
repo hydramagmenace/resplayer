@@ -1,0 +1,33 @@
+{
+  "storeName": "ShopExample",
+  "updatedAt": "2026-12-20T18:00:00.000Z",
+  "metrics": {
+    "revenue": "$149.00",
+    "revenueCents": 14900,
+    "orders": 42,
+    "status": "Pending"
+  },
+  "items": [
+    {
+      "id": "sku-canvas-bag",
+      "name": "Everyday Canvas Tote",
+      "price": "$49.00",
+      "priceCents": 4900,
+      "inStock": true
+    },
+    {
+      "id": "sku-ceramic-mug",
+      "name": "Alabaster Studio Mug",
+      "price": "$24.00",
+      "priceCents": 2400,
+      "inStock": true
+    },
+    {
+      "id": "sku-desk-lamp",
+      "name": "Warm Glow Task Lamp",
+      "price": "$76.00",
+      "priceCents": 7600,
+      "inStock": true
+    }
+  ]
+}

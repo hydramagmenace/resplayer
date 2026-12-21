@@ -1,0 +1,95 @@
+name: Build & Package Extension
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+    paths:
+      - "apps/extension/**"
+      - "packages/shared/**"
+      - "packages/ui/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/build-extension.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "apps/extension/**"
+      - "packages/shared/**"
+      - "packages/ui/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/build-extension.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-extension:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared dependencies and extension
+        env:
+          RESPLAYER_STUDIO_URL: ${{ vars.NEXT_PUBLIC_STUDIO_URL || 'http://localhost:3000' }}
+          RESPLAYER_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'http://localhost:4000' }}
+        run: |
+          pnpm --filter @resplayer/shared build
+          pnpm --filter @resplayer/ui build
+          pnpm --filter @resplayer/extension typecheck
+          pnpm --filter @resplayer/extension build
+
+      - name: Package Chrome, Firefox, and iOS Safari MV3 zip bundles
+        run: pnpm --filter @resplayer/extension zip
+
+      - name: Run extension tests (including release artifact checks)
+        run: pnpm --filter @resplayer/extension test
+
+      - name: Upload extension and mobile artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: resplayer-extension-bundles
+          path: |
+            apps/extension/release/*.zip
+            apps/extension/release/resplayer.user.js
+            apps/extension/release/resplayer-bookmarklet.txt
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-extension
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download extension and mobile artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: resplayer-extension-bundles
+          path: release
+
+      - name: Attach extension and mobile bundles to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*.zip
+            release/resplayer.user.js
+            release/resplayer-bookmarklet.txt
+          generate_release_notes: true

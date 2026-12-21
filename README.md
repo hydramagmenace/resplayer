@@ -1,36 +1,95 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RespLayer
 
-## Getting Started
+Client-side website & API override platform built with a zero-server-mutation, consumer-first design:
 
-First, run the development server:
+- **Instant on the web (`/open/`):** Open any public website or 1-tap demo on your phone or computer — zero install, tap to edit, reload with edits saved, and share an edited preview link in one tap.
+- **Browser-local persistence:** Saves changes locally in your browser (with automatic `IndexedDB` spillover for large payloads over 64 KB).
+- **One-switch preview:** Flip between **My Edits** and **Original** at any time.
+- **Browser Helper & optional cloud sync:** Use the extension or mobile helper on logged-in sites, backed by optional Next.js, Prisma, and PostgreSQL sync.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Fastest Way to Try It: Zero-Install Live Website Editor (`/open/`)
+
+Open RespLayer Studio and launch **`/open/`** directly from the homepage URL launcher or 1-tap demos (**Online Store**, **Analytics Dashboard**, **News Article**):
+
+- **Nothing to install** — works on iPhone, Android, and desktop browsers.
+- **Tap, type, save** — edit any visible text, price, or number inside a touch-friendly bottom sheet (phone) or inline popover (desktop).
+- **Persists across reloads** — edits are stored safely per target site in your browser and never touch the real website.
+- **One-tap share links** — tap **Share** to copy an `/open/...#edits=...` URL so recipients immediately see your edited view with zero setup.
+- **Read-only & SSRF-protected** — external web previews run through a strict read-only proxy that strips cookies, blocks private/local addresses, and falls back smoothly to the Browser Helper when a site requires login.
+
+## Logged-In Websites & Same-URL Pages
+
+To keep your passwords private, websites you log into are edited **directly inside your own browser** using the Browser Helper (Chrome/Edge/Brave extension, Safari userscript, or Firefox add-on) — never through the read-only `/open/` web preview.
+
+- **Safe on same-URL login screens:** Visual page edits remember both the page path and the original text, so signing out leaves login screens untouched and signing back in automatically brings your edits right back.
+- **Unified with Studio:** Edits made in `/open/` sync straight into Studio's **My Edited Websites** list and your connected Browser Helper keyed by the website's real origin — click **Open Site Directly ↗** to view them on the actual site.
+- **Try it risk-free:** Open **`/playground/?auth=required`** (same-URL login) or **`/playground/?auth=redirect`** (redirect login) to test signing in, editing API-backed and static text fields, reloading, signing out, and signing back in.
+
+## Monorepo Structure
+
+```text
+apps/
+  api/          # @resplayer/api       — Next.js App Router API + read-only /api/v1/preview proxy (port 4000)
+  studio/       # @resplayer/studio    — Static Next.js export PWA with /open/ Live Editor & /mobile/ setup (port 3000)
+  extension/    # @resplayer/extension — Manifest V3 extension, userscript runtime & bookmarklet (dist/ & release/)
+packages/
+  database/     # @resplayer/database  — Prisma schema, migrations, client, and seed
+  shared/       # @resplayer/shared    — Browser-safe types, schemas, matcher, JSON patcher, Auto-Trace, storage, redaction, HAR
+  ui/           # @resplayer/ui        — Design tokens, Framer Motion presets, and shared UI components
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Quickstart
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+# 1. Install workspace dependencies
+pnpm install
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# 2. Configure PostgreSQL and push Prisma schema
+cp apps/api/.env.example apps/api/.env
+cp packages/database/.env.example packages/database/.env
+pnpm db:migrate
+pnpm db:generate
+pnpm db:seed
 
-## Learn More
+# 3. Run all three surfaces concurrently in development
+#    - Next.js API + /api/v1/preview on http://localhost:4000
+#    - Static Studio dev server on http://localhost:3000
+#    - Extension MV3 hot-reload bundle in apps/extension/dist
+pnpm dev
 
-To learn more about Next.js, take a look at the following resources:
+# 4. Try the Zero-Install Live Website Editor
+#    Open http://localhost:3000/open/?demo=storefront
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# 5. (Optional) Load unpacked extension for logged-in sites in Chrome / Brave / Edge
+#    chrome://extensions -> Enable Developer Mode -> Load Unpacked -> apps/extension/dist
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Using RespLayer on Phones (`/mobile/`)
 
-## Deploy on Vercel
+- **Zero-Install Web Editor (recommended):** Open `/open/` right from the homepage launcher or **Get App** (`/mobile/`) and tap **Add App to Home Screen** to install the Studio PWA.
+- **For Websites You're Logged Into:**
+  - **iPhone & iPad (Safari):** Install the free **Userscripts** app from the App Store, tap to add `resplayer.user.js`, and enable it in Safari Settings (Mac + Xcode users can also run `apps/extension/scripts/ios-safari-setup.sh`).
+  - **Android:** Copy the **1-Tap Quick Editor** bookmarklet for Chrome, or download `resplayer-firefox-mv3.zip` for Firefox / Edge Canary / Kiwi.
+  - **Desktop:** Auto-detects when the extension is connected, or guides you through 2-step unpacked setup with a 1-click Copy Path button.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Manual downloads (`resplayer.user.js`, `resplayer-firefox-mv3.zip`, bookmarklet) live inside the collapsed **Developer & Manual Downloads** section on `/mobile/`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+To regenerate PWA icons and sync mobile extension release downloads into Studio's static `public/` folder:
+
+```bash
+node apps/studio/scripts/generate-pwa-icons.mjs
+node apps/studio/scripts/sync-mobile-assets.mjs
+```
+
+## Common Scripts
+
+| Command | Description |
+| :--- | :--- |
+| `pnpm dev` | Run API, Studio, and Extension watcher concurrently |
+| `pnpm build` | Build all packages and apps via Turborepo |
+| `pnpm typecheck` | Run TypeScript checks across the workspace |
+| `pnpm test` | Run Vitest unit and integration tests |
+| `pnpm test:e2e` | Run Playwright end-to-end and accessibility tests |
+| `pnpm db:migrate` | Run Prisma development migrations |
+| `pnpm db:generate` | Regenerate Prisma Client |
+| `pnpm db:seed` | Run idempotent demo seed |

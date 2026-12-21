@@ -1,0 +1,29 @@
+{
+  "name": "@resplayer/extension",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/build.mjs --watch",
+    "build": "node scripts/build.mjs",
+    "zip": "node scripts/package-zip.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@resplayer/shared": "workspace:*",
+    "@resplayer/ui": "workspace:*",
+    "lucide-react": "^0.487.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.312",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^4.3.4",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8",
+    "vite": "^6.2.0",
+    "vitest": "3.2.6"
+  }
+}

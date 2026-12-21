@@ -72,6 +72,7 @@ jobs:
         run: |
           pnpm --filter @resplayer/shared build
           pnpm --filter @resplayer/database build
+          pnpm --filter @resplayer/extension build
 
       - name: Run Prisma migrations
         run: pnpm --filter @resplayer/database migrate:deploy

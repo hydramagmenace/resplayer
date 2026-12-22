@@ -4,15 +4,12 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowRight,
-  Bookmark,
   Check,
   CheckCircle2,
   ChevronDown,
   Copy,
   Download,
   ExternalLink,
-  Globe,
   Monitor,
   PlusSquare,
   RefreshCw,
@@ -20,7 +17,6 @@ import {
   Share,
   ShieldCheck,
   Smartphone,
-  Sparkles,
 } from "lucide-react";
 import { Button, StatusBadge, cardItemVariants } from "@resplayer/ui";
 import { getBasePath } from "@/lib/api-client";
@@ -194,194 +190,161 @@ export default function MobileSetupPage() {
   };
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge tone="brand" dot={false}>
-            <Smartphone className="h-3 w-3" aria-hidden="true" />
-            Get RespLayer
-          </StatusBadge>
-          <StatusBadge tone="neutral">Free · Private · No account needed</StatusBadge>
-        </div>
-
-        <h1
-          className="m-0 text-3xl font-bold tracking-tight sm:text-[36px] sm:leading-[44px]"
-          style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.025em" }}
-        >
-          Start editing in seconds on any device.
-        </h1>
-        <p className="m-0 max-w-2xl text-[15px] leading-6" style={{ color: "var(--text-secondary)" }}>
-          Most people don&apos;t need to install anything. Open a website straight on the web, or add the free helper for pages you&apos;re signed into.
-        </p>
-      </section>
-
-      {/* Primary Hero Card: Zero-Install */}
-      <section
-        aria-labelledby="instant-hero-heading"
-        className="rl-card space-y-5"
-        style={{
-          borderColor: "var(--brand-primary)",
-          boxShadow: "0 0 0 1px var(--brand-glow), var(--shadow-card)",
-        }}
-      >
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-          <div className="flex min-w-0 items-start gap-3.5">
-            <span
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white"
-              style={{ background: "#4F46E5" }}
-              aria-hidden="true"
+    <div className="space-y-12">
+      {/* Editorial 2-Column Hero */}
+      <section className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+        <div className="space-y-5">
+          <div className="space-y-3.5">
+            <h1
+              className="m-0 text-[2rem] leading-[1.1] font-bold tracking-[-0.03em] sm:text-[2.65rem]"
+              style={{ fontFamily: "var(--font-display)" }}
             >
-              <Globe className="h-6 w-6" />
-            </span>
-            <div className="min-w-0">
-              <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                <StatusBadge tone="original" dot>
-                  Fastest · Works Everywhere
-                </StatusBadge>
-                {isStandalone ? (
-                  <StatusBadge tone="brand">Saved on Home Screen</StatusBadge>
-                ) : null}
-              </div>
-              <h2
-                id="instant-hero-heading"
-                className="m-0 text-xl font-bold tracking-tight sm:text-2xl"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                Start Editing Right Now — No Install Needed
-              </h2>
-              <p className="m-0 mt-1 text-sm leading-6" style={{ color: "var(--text-secondary)" }}>
-                Paste a website link or open a live demo straight inside RespLayer. Save it to your Home Screen so it feels like a native app.
-              </p>
-            </div>
+              Edit pages right from your phone.
+            </h1>
+            <p
+              className="m-0 max-w-[46ch] text-[15px] leading-6 sm:text-base"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Open any public website directly on the web with nothing to install, or save RespLayer to your Home Screen for one-tap access.
+            </p>
           </div>
-        </div>
 
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-          <Link href="/open/" style={{ textDecoration: "none" }} className="w-full sm:w-auto">
-            <Button variant="primary" size="lg" className="min-h-[48px] w-full sm:w-auto">
-              Open Any Website Now
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </Link>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <Link href="/open/" style={{ textDecoration: "none" }} className="w-full sm:w-auto">
+              <Button variant="primary" size="lg" className="min-h-[46px] w-full sm:w-auto">
+                Open live editor
+              </Button>
+            </Link>
 
-          {isStandalone ? (
-            <span
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold"
-              style={{ background: "var(--state-original-bg)", color: "var(--state-original-text)" }}
-            >
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              Added to Home Screen
-            </span>
-          ) : (
-            <Button
-              variant="secondary"
-              size="lg"
-              onClick={() => void handleInstallPwa()}
-              disabled={installingPwa}
-              className="min-h-[48px] w-full sm:w-auto"
-            >
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              {installingPwa ? "Opening..." : "Add App to Home Screen"}
-            </Button>
-          )}
-        </div>
-
-        {!isStandalone && !deferredPrompt && (showHomeScreenTip || detectedDevice === "ios") ? (
-          <div
-            className="flex flex-wrap items-center gap-1.5 rounded-xl border px-3.5 py-3 text-xs leading-5 sm:text-sm"
-            style={{
-              background: "var(--bg-subtle)",
-              borderColor: "var(--border-hairline)",
-              color: "var(--text-primary)",
-            }}
-          >
-            {detectedDevice === "ios" ? (
-              <>
-                <span>On iPhone:</span>
-                <span className="font-semibold">1.</span>
-                <span>Tap</span>
-                <span
-                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold"
-                  style={{ background: "var(--bg-surface)", color: "var(--text-brand-link)" }}
-                >
-                  <Share className="h-3.5 w-3.5" aria-hidden="true" />
-                  Share
-                </span>
-                <span className="font-semibold">2.</span>
-                <span>Tap</span>
-                <span
-                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold"
-                  style={{ background: "var(--bg-surface)", color: "var(--text-brand-link)" }}
-                >
-                  <PlusSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                  Add to Home Screen
-                </span>
-              </>
-            ) : (
-              <span>
-                Open your browser menu and choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>.
+            {isStandalone ? (
+              <span
+                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[10px] px-4 text-sm font-semibold"
+                style={{ background: "var(--state-original-bg)", color: "var(--state-original-text)" }}
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Added to Home Screen
               </span>
+            ) : (
+              <Button
+                variant="secondary"
+                size="lg"
+                onClick={() => void handleInstallPwa()}
+                disabled={installingPwa}
+                className="min-h-[46px] w-full sm:w-auto"
+              >
+                {installingPwa ? "Opening..." : "Add to Home Screen"}
+              </Button>
             )}
           </div>
-        ) : null}
-      </section>
 
-      {/* Secondary Card: For Websites You're Logged Into */}
-      <section aria-labelledby="logged-in-heading" className="rl-card space-y-5">
-        <div className="space-y-1.5">
-          <h2
-            id="logged-in-heading"
-            className="m-0 text-xl font-bold tracking-tight sm:text-2xl"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            For Websites You&apos;re Logged Into
-          </h2>
-          <p className="m-0 text-sm leading-6" style={{ color: "var(--text-secondary)" }}>
-            Pick your device to edit private dashboards or signed-in pages directly inside your own browser.{" "}
-            <Link
-              href="/playground/?auth=required"
-              className="studio-link inline-flex items-center gap-1 font-semibold whitespace-nowrap"
+          {!isStandalone && !deferredPrompt && (showHomeScreenTip || detectedDevice === "ios") ? (
+            <div
+              className="flex flex-wrap items-center gap-1.5 rounded-lg border px-3.5 py-2.5 text-xs leading-5"
+              style={{
+                background: "var(--bg-subtle)",
+                borderColor: "var(--border-hairline)",
+                color: "var(--text-primary)",
+              }}
             >
-              Try Logged-In Demo →
-            </Link>
-          </p>
+              {detectedDevice === "ios" ? (
+                <>
+                  <span>On iPhone:</span>
+                  <span className="font-semibold">1.</span>
+                  <span>Tap</span>
+                  <span
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-semibold"
+                    style={{ background: "var(--bg-surface)", color: "var(--text-brand-link)" }}
+                  >
+                    <Share className="h-3.5 w-3.5" aria-hidden="true" />
+                    Share
+                  </span>
+                  <span className="font-semibold">2.</span>
+                  <span>Tap</span>
+                  <span
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-semibold"
+                    style={{ background: "var(--bg-surface)", color: "var(--text-brand-link)" }}
+                  >
+                    <PlusSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                    Add to Home Screen
+                  </span>
+                </>
+              ) : (
+                <span>
+                  Open your browser menu and choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>.
+                </span>
+              )}
+            </div>
+          ) : null}
         </div>
 
-        {/* Single-Row 3-Tab Selector (fits on ONE row at 390px!) */}
-        <div
-          role="tablist"
-          aria-label="Choose your device"
-          className="grid w-full grid-cols-3 gap-1 rounded-2xl border p-1 sm:inline-grid sm:w-auto sm:min-w-[340px]"
-          style={{ background: "var(--bg-subtle)", borderColor: "var(--border-hairline)" }}
-        >
-          {TABS.map(({ id, label, icon: Icon }, idx) => {
-            const selected = activeTab === id;
-            return (
-              <button
-                key={id}
-                ref={(node) => {
-                  tabRefs.current[idx] = node;
-                }}
-                id={`tab-${id}`}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                aria-controls={`panel-${id}`}
-                tabIndex={selected ? 0 : -1}
-                onClick={() => setActiveTab(id)}
-                onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl border-0 px-2 text-[13px] font-semibold whitespace-nowrap transition-colors sm:gap-1.5 sm:px-4 sm:text-sm"
-                style={{
-                  background: selected ? "#4F46E5" : "transparent",
-                  color: selected ? "#FFFFFF" : "var(--text-secondary)",
-                }}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
+        <div className="studio-photo-frame aspect-[4/3] w-full">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`${basePath}/images/mobile-hand-phone.png`}
+            alt="Hand holding a smartphone displaying a clean web layout beside natural oak and stone"
+          />
+        </div>
+      </section>
+
+      {/* Hairline-Separated Section: For Websites You Sign Into */}
+      <section
+        aria-labelledby="logged-in-heading"
+        className="space-y-6 border-t pt-10"
+        style={{ borderColor: "var(--border-hairline)" }}
+      >
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="space-y-1.5">
+            <h2
+              id="logged-in-heading"
+              className="m-0 text-2xl font-bold tracking-tight"
+              style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.025em" }}
+            >
+              For websites you sign into
+            </h2>
+            <p className="m-0 max-w-2xl text-sm leading-6" style={{ color: "var(--text-secondary)" }}>
+              Choose your device to edit private dashboards or signed-in pages directly inside your own browser.{" "}
+              <Link href="/playground/?auth=required" className="studio-link font-semibold whitespace-nowrap">
+                Try Logged-In Demo
+              </Link>
+            </p>
+          </div>
+
+          {/* Single-Row 3-Tab Selector (fits cleanly on 1 row at 390px) */}
+          <div
+            role="tablist"
+            aria-label="Choose your device"
+            className="grid w-full grid-cols-3 gap-1 rounded-lg border p-1 sm:w-auto sm:min-w-[330px]"
+            style={{ background: "var(--bg-subtle)", borderColor: "var(--border-hairline)" }}
+          >
+            {TABS.map(({ id, label, icon: Icon }, idx) => {
+              const selected = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  ref={(node) => {
+                    tabRefs.current[idx] = node;
+                  }}
+                  id={`tab-${id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls={`panel-${id}`}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => setActiveTab(id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                  className="inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-[6px] border-0 px-2 text-[13px] font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:gap-1.5 sm:px-3.5"
+                  style={{
+                    background: selected ? "var(--bg-surface)" : "transparent",
+                    color: selected ? "var(--text-primary)" : "var(--text-secondary)",
+                    boxShadow: selected ? "0 1px 2px rgba(15,23,42,0.08)" : "none",
+                  }}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <AnimatePresence mode="wait">
@@ -398,60 +361,58 @@ export default function MobileSetupPage() {
               className="space-y-4"
             >
               <p className="m-0 text-sm" style={{ color: "var(--text-secondary)" }}>
-                Two quick taps to edit any website inside Safari on iPhone or iPad—no computer needed.
+                Two quick taps to edit any website inside Safari on iPhone or iPad with no computer needed.
               </p>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="studio-ledger">
                 <a
                   href={SAFARI_HELPER_APP_STORE_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex min-h-[76px] items-center justify-between gap-3 rounded-2xl border p-4 transition-colors hover:bg-[var(--bg-subtle)]"
-                  style={{
-                    background: "var(--bg-surface)",
-                    borderColor: "var(--border-hairline)",
-                    color: "var(--text-primary)",
-                    textDecoration: "none",
-                  }}
+                  className="flex min-h-[76px] items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--bg-subtle)]/50"
+                  style={{ color: "var(--text-primary)", textDecoration: "none" }}
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-3.5">
                     <span
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
-                      style={{ background: "#4F46E5" }}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+                      style={{ background: "var(--btn-solid)" }}
                       aria-hidden="true"
                     >
                       1
                     </span>
                     <div className="min-w-0">
-                      <p className="m-0 text-sm font-bold">Get Free Safari Helper</p>
+                      <p className="m-0 text-sm font-semibold">Get Free Safari Helper</p>
                       <p className="m-0 mt-0.5 text-xs" style={{ color: "var(--text-secondary)" }}>
                         Opens the App Store
                       </p>
                     </div>
                   </div>
-                  <ExternalLink className="h-4 w-4 shrink-0" style={{ color: "var(--text-brand-link)" }} aria-hidden="true" />
+                  <ExternalLink
+                    className="h-4 w-4 shrink-0"
+                    style={{ color: "var(--text-brand-link)" }}
+                    aria-hidden="true"
+                  />
                 </a>
 
                 <a
                   href={helperFileUrl}
                   download="resplayer.user.js"
-                  className="flex min-h-[76px] items-center justify-between gap-3 rounded-2xl border p-4 transition-opacity hover:opacity-95"
+                  className="flex min-h-[76px] items-center justify-between gap-4 px-5 py-4 transition-opacity hover:opacity-95"
                   style={{
-                    background: "#4F46E5",
-                    borderColor: "#4F46E5",
+                    background: "var(--btn-solid)",
                     color: "#FFFFFF",
                     textDecoration: "none",
                   }}
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-3.5">
                     <span
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/20 text-sm font-bold text-white"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-bold text-white"
                       aria-hidden="true"
                     >
                       2
                     </span>
                     <div className="min-w-0">
-                      <p className="m-0 text-sm font-bold text-white">Tap to Enable RespLayer</p>
+                      <p className="m-0 text-sm font-semibold text-white">Tap to Enable RespLayer</p>
                       <p className="m-0 mt-0.5 text-xs text-white/90">
                         Adds the editor to Safari
                       </p>
@@ -461,15 +422,19 @@ export default function MobileSetupPage() {
                 </a>
               </div>
 
-              <div
-                className="flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-xs leading-5"
-                style={{ background: "var(--state-original-bg)", color: "var(--state-original-text)" }}
+              <p
+                className="m-0 flex items-start gap-2 text-xs leading-5"
+                style={{ color: "var(--text-secondary)" }}
               >
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <CheckCircle2
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                  style={{ color: "var(--state-original)" }}
+                  aria-hidden="true"
+                />
                 <span>
-                  After downloading, open <strong>Settings → Apps → Safari → Extensions</strong>, turn on the helper, and tap <strong>Edit Page</strong> on any site.
+                  After downloading, open <strong>Settings, Apps, Safari, Extensions</strong>, turn on the helper, and tap <strong>Edit Page</strong> on any site.
                 </span>
-              </div>
+              </p>
             </motion.div>
           ) : null}
 
@@ -485,34 +450,28 @@ export default function MobileSetupPage() {
               exit="hidden"
               className="space-y-4"
             >
-              <p className="m-0 text-sm" style={{ color: "var(--text-secondary)" }}>
-                Pick the easiest option for your phone:
-              </p>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div
-                  className="flex flex-col justify-between gap-4 rounded-2xl border p-4"
-                  style={{ background: "var(--bg-subtle)", borderColor: "var(--border-hairline)" }}
-                >
-                  <div className="space-y-1.5">
-                    <StatusBadge tone="brand" dot={false}>
-                      <Bookmark className="h-3 w-3" aria-hidden="true" />
-                      Works in Chrome
-                    </StatusBadge>
-                    <h3 className="m-0 text-base font-bold" style={{ fontFamily: "var(--font-display)" }}>
-                      1-Tap Quick Editor
-                    </h3>
-                    <p className="m-0 text-xs leading-5" style={{ color: "var(--text-secondary)" }}>
-                      Copy once, paste into a Chrome bookmark, and tap it whenever you want to edit a page.
+              <div className="studio-ledger">
+                <div className="flex flex-col justify-between gap-4 px-5 py-5 sm:flex-row sm:items-center">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="m-0 text-base font-semibold" style={{ fontFamily: "var(--font-display)" }}>
+                        1-Tap Quick Editor
+                      </h3>
+                      <StatusBadge tone="brand" dot={false}>
+                        Chrome
+                      </StatusBadge>
+                    </div>
+                    <p className="m-0 max-w-lg text-xs leading-5" style={{ color: "var(--text-secondary)" }}>
+                      Copy once, paste into a Chrome bookmark address, and tap it whenever you want to edit a page.
                     </p>
                   </div>
 
                   <Button
                     variant="primary"
-                    size="md"
+                    size="sm"
                     onClick={() => void handleCopyBookmarklet()}
                     disabled={bookmarkletState === "loading"}
-                    className="min-h-[44px] w-full"
+                    className="min-h-[44px] w-full shrink-0 sm:min-h-[38px] sm:w-auto"
                   >
                     {bookmarkletState === "copied" ? (
                       <>
@@ -533,26 +492,25 @@ export default function MobileSetupPage() {
                   </Button>
                 </div>
 
-                <div
-                  className="flex flex-col justify-between gap-4 rounded-2xl border p-4"
-                  style={{ background: "var(--bg-subtle)", borderColor: "var(--border-hairline)" }}
-                >
-                  <div className="space-y-1.5">
-                    <StatusBadge tone="original" dot>
-                      Saves after refresh
-                    </StatusBadge>
-                    <h3 className="m-0 text-base font-bold" style={{ fontFamily: "var(--font-display)" }}>
-                      1-Tap Firefox Add-on
-                    </h3>
-                    <p className="m-0 text-xs leading-5" style={{ color: "var(--text-secondary)" }}>
-                      Download the add-on for Firefox, Edge Canary, or Kiwi Browser so edits stay after every reload.
+                <div className="flex flex-col justify-between gap-4 px-5 py-5 sm:flex-row sm:items-center">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="m-0 text-base font-semibold" style={{ fontFamily: "var(--font-display)" }}>
+                        Firefox Add-on
+                      </h3>
+                      <StatusBadge tone="original" dot>
+                        Saves after refresh
+                      </StatusBadge>
+                    </div>
+                    <p className="m-0 max-w-lg text-xs leading-5" style={{ color: "var(--text-secondary)" }}>
+                      Install in Firefox, Edge Canary, or Kiwi Browser so edits stay saved across every reload.
                     </p>
                   </div>
 
                   <a
                     href={firefoxZipUrl}
                     download="resplayer-firefox-mv3.zip"
-                    className="rl-btn rl-btn--secondary rl-btn--md min-h-[44px] w-full"
+                    className="rl-btn rl-btn--secondary rl-btn--sm min-h-[44px] w-full shrink-0 sm:min-h-[38px] sm:w-auto"
                     style={{ textDecoration: "none" }}
                   >
                     <Download className="h-4 w-4" aria-hidden="true" />
@@ -563,7 +521,7 @@ export default function MobileSetupPage() {
 
               {bookmarkletError ? (
                 <p
-                  className="m-0 rounded-xl px-3.5 py-2.5 text-xs"
+                  className="m-0 rounded-lg px-3.5 py-2.5 text-xs"
                   style={{ background: "var(--state-danger-bg)", color: "var(--state-danger-text)" }}
                 >
                   {bookmarkletError}
@@ -586,7 +544,7 @@ export default function MobileSetupPage() {
             >
               {extensionStatus === "connected" ? (
                 <div
-                  className="flex flex-col justify-between gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-4 rounded-xl border px-5 py-4 sm:flex-row sm:items-center"
                   style={{
                     background: "var(--state-original-bg)",
                     borderColor: "var(--state-original)",
@@ -594,37 +552,33 @@ export default function MobileSetupPage() {
                   }}
                 >
                   <div className="flex items-start gap-3">
-                    <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                     <div>
                       <h3
-                        className="m-0 text-lg font-bold"
+                        className="m-0 text-base font-bold"
                         style={{ fontFamily: "var(--font-display)", color: "var(--state-original-text)" }}
                       >
-                        Connected! You&apos;re all set
+                        Connected and ready
                       </h3>
                       <p className="m-0 mt-0.5 text-sm" style={{ color: "var(--state-original-text)" }}>
-                        Your browser helper{extensionVersion ? ` (v${extensionVersion})` : ""} is active and ready on any website you visit.
+                        Your browser helper{extensionVersion ? ` (v${extensionVersion})` : ""} is active on any website you visit.
                       </p>
                     </div>
                   </div>
                   <Link href="/open/" style={{ textDecoration: "none" }} className="shrink-0">
-                    <Button variant="primary" size="md" className="min-h-[44px] w-full sm:w-auto">
-                      Open Live Editor
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    <Button variant="primary" size="sm" className="min-h-[44px] w-full sm:min-h-[38px] sm:w-auto">
+                      Open live editor
                     </Button>
                   </Link>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <ol className="m-0 list-none space-y-3 p-0">
-                    <li
-                      className="flex flex-col justify-between gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center"
-                      style={{ background: "var(--bg-subtle)", borderColor: "var(--border-hairline)" }}
-                    >
+                  <ol className="studio-ledger m-0 list-none p-0">
+                    <li className="flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
                       <div className="flex min-w-0 items-start gap-3">
                         <span
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-                          style={{ background: "#4F46E5" }}
+                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+                          style={{ background: "var(--btn-solid)" }}
                           aria-hidden="true"
                         >
                           1
@@ -656,14 +610,11 @@ export default function MobileSetupPage() {
                       </Button>
                     </li>
 
-                    <li
-                      className="flex flex-col justify-between gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center"
-                      style={{ background: "var(--bg-subtle)", borderColor: "var(--border-hairline)" }}
-                    >
+                    <li className="flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
                       <div className="flex min-w-0 items-start gap-3">
                         <span
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-                          style={{ background: "#4F46E5" }}
+                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+                          style={{ background: "var(--btn-solid)" }}
                           aria-hidden="true"
                         >
                           2
@@ -671,7 +622,7 @@ export default function MobileSetupPage() {
                         <div className="min-w-0">
                           <p className="m-0 text-sm font-semibold">Load it in Chrome, Brave, or Edge</p>
                           <p className="m-0 mt-0.5 text-xs" style={{ color: "var(--text-secondary)" }}>
-                            Open your browser&apos;s Extensions page, turn on Developer Mode, choose Load Unpacked, and paste the path.
+                            Open your browser Extensions page, turn on Developer Mode, choose Load Unpacked, and paste the path.
                           </p>
                         </div>
                       </div>
@@ -687,11 +638,10 @@ export default function MobileSetupPage() {
                     </li>
                   </ol>
 
-                  <div className="flex flex-wrap items-center gap-3 text-xs" style={{ color: "var(--text-secondary)" }}>
+                  <div className="flex flex-wrap items-center gap-5 text-xs">
                     <Link href="/settings/" className="studio-link">
                       Connect custom extension ID
                     </Link>
-                    <span>·</span>
                     <Link href="/playground/" className="studio-link">
                       Try Sample Playground
                     </Link>
@@ -705,7 +655,7 @@ export default function MobileSetupPage() {
 
       {/* Collapsed Developer & Manual Downloads Disclosure */}
       <details
-        className="group rounded-2xl border"
+        className="group rounded-xl border"
         style={{ background: "var(--bg-surface)", borderColor: "var(--border-hairline)" }}
       >
         <summary
@@ -784,28 +734,27 @@ export default function MobileSetupPage() {
             </Button>
           </div>
           <p className="m-0 text-xs leading-5" style={{ color: "var(--text-secondary)" }}>
-            Mac + Xcode users can package a standalone Safari extension using{" "}
+            Mac and Xcode users can package a standalone Safari extension using{" "}
             <span className="font-mono-adv">apps/extension/scripts/ios-safari-setup.sh</span>.
           </p>
         </div>
       </details>
 
-      {/* Bottom Reassurance Strip */}
+      {/* Quiet Reassurance Strip */}
       <div
-        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-sm"
-        style={{
-          background: "var(--bg-subtle)",
-          borderColor: "var(--border-hairline)",
-          color: "var(--text-secondary)",
-        }}
+        className="flex flex-wrap items-center justify-between gap-3 border-t pt-6 text-sm"
+        style={{ borderColor: "var(--border-hairline)", color: "var(--text-secondary)" }}
       >
         <div className="flex min-w-0 items-center gap-2.5">
-          <ShieldCheck className="h-4 w-4 shrink-0" style={{ color: "var(--state-original)" }} aria-hidden="true" />
+          <ShieldCheck
+            className="h-4 w-4 shrink-0"
+            style={{ color: "var(--state-original)" }}
+            aria-hidden="true"
+          />
           <span>Every edit stays private on your device and never changes the real website.</span>
         </div>
-        <Link href="/open/" className="studio-link inline-flex items-center gap-1 text-xs font-semibold">
-          Open Live Editor
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        <Link href="/open/" className="studio-link text-xs font-semibold">
+          Open live editor
         </Link>
       </div>
     </div>

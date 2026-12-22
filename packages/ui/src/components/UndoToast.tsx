@@ -32,20 +32,7 @@ export function UndoToast({
           animate="animate"
           exit="exit"
         >
-          <span
-            aria-hidden="true"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 20,
-              height: 20,
-              borderRadius: 9999,
-              background: "var(--state-original)",
-              color: "#FFFFFF",
-              flexShrink: 0,
-            }}
-          >
+          <span aria-hidden="true" className="rl-toast__check">
             <Check size={13} strokeWidth={2.5} />
           </span>
           <span>{message}</span>

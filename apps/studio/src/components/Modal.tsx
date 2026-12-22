@@ -54,7 +54,7 @@ export function Modal({
             initial="initial"
             animate="animate"
             exit="exit"
-            className="relative z-10 w-full rounded-2xl border p-5 sm:p-6"
+            className="relative z-10 w-full rounded-xl border p-5 sm:p-6"
             style={{
               maxWidth,
               maxHeight: "90vh",

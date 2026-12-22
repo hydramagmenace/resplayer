@@ -3,7 +3,6 @@ import {
   ArrowRight,
   CloudUpload,
   ExternalLink,
-  Layers,
   Lock,
   Moon,
   MousePointerClick,
@@ -270,7 +269,12 @@ export function SidePanelApp(): React.ReactElement {
       <header className="sp-header">
         <div className="sp-brand">
           <div className="sp-logo" aria-hidden="true">
-            <Layers size={16} />
+            <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+              <rect width="32" height="32" rx="7" fill="#0B57D0" />
+              <rect x="6.5" y="6.5" width="14" height="14" rx="3.2" fill="#FFFFFF" fillOpacity="0.42" />
+              <rect x="10.7" y="10.7" width="15.6" height="15.6" rx="4" fill="#0B57D0" />
+              <rect x="11.5" y="11.5" width="14" height="14" rx="3.2" fill="#FFFFFF" />
+            </svg>
           </div>
           <div style={{ minWidth: 0 }}>
             <h1 className="sp-title">{siteLabel}</h1>

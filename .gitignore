@@ -44,3 +44,36 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# backup-hygiene
+node_modules/
+.next/
+.next-*/
+dist/
+build/
+out/
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+.wwebjs_auth/
+.wwebjs_cache/
+.env.*
+!.env.sample
+!.env.template
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*firebase-adminsdk*.json
+*service*account*.json
+.certs/
+*.log
+*.sqlite3
+*.db
+.pnp.cjs
+.pnp.loader.mjs
+.yarn/
+.yarn/cache/
+.yarn/unplugged/

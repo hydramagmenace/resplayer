@@ -5,11 +5,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
-  ArrowRight,
   BarChart3,
   Check,
   ExternalLink,
-  Eye,
   FlaskConical,
   Globe,
   ListChecks,
@@ -19,11 +17,10 @@ import {
   Share2,
   ShoppingBag,
   Smartphone,
-  Sparkles,
   X,
 } from "lucide-react";
 import type { SerializedOverrideRule } from "@resplayer/shared";
-import { Button, StatusBadge } from "@resplayer/ui";
+import { Button } from "@resplayer/ui";
 import { getApiBaseUrl, getBasePath } from "@/lib/api-client";
 import {
   decodePreviewEdits,
@@ -102,16 +99,16 @@ function describePreviewError(code: string, serverMessage?: string): PreviewErro
       code,
       headline: defaultHeadline,
       message:
-        "Private or local addresses can't be opened through the web preview. Use the Browser Helper on your device, or try a demo site instead.",
+        "Private or local addresses cannot be opened through the web preview. Use the Browser Helper on your device, or try a demo site instead.",
     };
   }
   if (code === "INVALID_URL") {
     return {
       code,
-      headline: "That website link couldn't be opened",
+      headline: "That website link could not be opened",
       message:
         serverMessage ||
-        "Double-check the address starts with https:// or try one of our instant demo websites below.",
+        "Double-check that the address starts with https:// or try one of our instant demo websites below.",
     };
   }
   if (code === "RESPONSE_TOO_LARGE") {
@@ -135,7 +132,7 @@ function describePreviewError(code: string, serverMessage?: string): PreviewErro
       code,
       headline: defaultHeadline,
       message:
-        "We couldn't reach the web preview service right now. You can try the Browser Helper, open the demo store, or try our interactive sandbox on Home.",
+        "We could not reach the web preview service right now. You can try the Browser Helper, open the demo store, or try our interactive sandbox on Home.",
     };
   }
   return {
@@ -309,7 +306,6 @@ function OpenLiveEditorContent() {
       return;
     }
 
-    // Lightweight header-only pre-check for external URLs (aborts body download immediately on 2xx)
     let cancelled = false;
     const controller = new AbortController();
     setExternalError(null);
@@ -359,7 +355,6 @@ function OpenLiveEditorContent() {
     };
   }, [iframeSrc, normalizedExternal, rawUrlParam]);
 
-  // Calm inline banner if demo preview runtime doesn't respond within a few seconds
   useEffect(() => {
     if (rawUrlParam || externalError || hasConnectedState) {
       setDemoSlowBanner(false);
@@ -371,7 +366,6 @@ function OpenLiveEditorContent() {
     return () => window.clearTimeout(timer);
   }, [externalError, hasConnectedState, rawUrlParam, reloadNonce]);
 
-  // Listen to preview runtime state messages
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (!event.data || typeof event.data !== "object") return;
@@ -391,7 +385,6 @@ function OpenLiveEditorContent() {
       setTargetOrigin(typeof msg.targetOrigin === "string" ? msg.targetOrigin : undefined);
       setRules(Array.isArray(msg.rules) ? msg.rules : []);
 
-      // Auto-import shared #edits= hash once when iframe first emits state
       const pendingHash = currentHashRef.current || extractEditsHash();
       if (pendingHash && importedHashRef.current !== pendingHash) {
         currentHashRef.current = pendingHash;
@@ -416,7 +409,6 @@ function OpenLiveEditorContent() {
     return () => window.removeEventListener("message", handleMessage);
   }, [apiOrigin, sendCommand, showToast]);
 
-  // Unified sync: preview iframe state -> Studio state/localStorage + Extension storage
   useEffect(() => {
     if (!hydrated || !hasConnectedState || !targetOrigin) return;
     if (rules.length === 0 && !hasSyncedInitialRef.current) return;
@@ -520,275 +512,245 @@ function OpenLiveEditorContent() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* Compact Mobile-First Editor Toolbar */}
+      {/* Ultra-Slim Browser-Grade Toolbar (52px on desktop, clean stacked rows on mobile) */}
       <div
-        className="shrink-0 border-b px-3 py-2 sm:px-4"
+        className="shrink-0 border-b px-3 py-2 lg:flex lg:min-h-[52px] lg:items-center lg:px-4 lg:py-0"
         style={{
           background: "var(--bg-surface)",
           borderColor: "var(--border-hairline)",
         }}
       >
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-2">
-          {/* Row 1: URL bar + Demo pills + Reload/Share (single DOM instance each) */}
-          <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
-            <form
-              onSubmit={handleOpenSubmit}
-              className="flex w-full min-w-0 items-center gap-2 lg:w-auto lg:flex-1"
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-2 lg:flex-nowrap lg:gap-2.5">
+          {/* Integrated Address Pill with Inline Reload */}
+          <form
+            onSubmit={handleOpenSubmit}
+            className="order-1 flex w-full min-w-0 items-center gap-1 rounded-full border pl-3 pr-1 transition-shadow focus-within:ring-2 lg:w-auto lg:flex-1"
+            style={{
+              background: "var(--bg-canvas)",
+              borderColor: "var(--border-hairline)",
+              ["--tw-ring-color" as string]: "var(--brand-glow)",
+            }}
+          >
+            <Globe
+              className="h-3.5 w-3.5 shrink-0"
+              style={{ color: "var(--text-secondary)" }}
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              inputMode="url"
+              value={urlInput}
+              onChange={(e) => {
+                setUrlInput(e.target.value);
+                if (urlInputError) setUrlInputError(null);
+              }}
+              placeholder={activeDemo ? `demo:${activeDemo} or paste URL` : "Paste website URL"}
+              aria-label="Website URL"
+              className="min-h-[42px] w-full min-w-0 border-0 bg-transparent px-1.5 text-base outline-none lg:min-h-[34px] lg:text-[13px]"
+              style={{ color: "var(--text-primary)" }}
+            />
+            <button
+              type="button"
+              data-testid="open-reload-btn"
+              onClick={handleReload}
+              aria-label="Reload preview"
+              title="Reload preview"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent transition-colors hover:bg-[var(--bg-subtle)] lg:h-7 lg:w-7"
+              style={{ color: "var(--text-secondary)" }}
             >
-              <div className="relative min-w-0 flex-1">
-                <Globe
-                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
-                  style={{ color: "var(--text-secondary)" }}
-                  aria-hidden="true"
-                />
-                <input
-                  type="text"
-                  inputMode="url"
-                  value={urlInput}
-                  onChange={(e) => {
-                    setUrlInput(e.target.value);
-                    if (urlInputError) setUrlInputError(null);
+              <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="submit"
+              className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 px-3 text-xs font-semibold transition-colors lg:min-h-[28px] lg:px-2.5"
+              style={{
+                background: "var(--bg-subtle)",
+                color: "var(--text-primary)",
+              }}
+            >
+              Go
+            </button>
+          </form>
+
+          {/* Demo Preset Switcher */}
+          <div
+            className="order-2 inline-flex shrink-0 items-center gap-0.5 rounded-lg border p-0.5"
+            style={{
+              background: "var(--bg-canvas)",
+              borderColor: "var(--border-hairline)",
+            }}
+            role="group"
+            aria-label="Quick live demos"
+          >
+            {DEMO_OPTIONS.map(({ id, label, fullLabel, icon: Icon }) => {
+              const isActive = activeDemo === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => handleSelectDemo(id)}
+                  aria-label={`Open ${fullLabel} demo`}
+                  aria-pressed={isActive}
+                  className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1 rounded-[6px] border-0 px-2.5 text-xs font-medium whitespace-nowrap transition-colors lg:min-h-[28px] lg:px-2"
+                  style={{
+                    background: isActive ? "var(--bg-surface)" : "transparent",
+                    color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
+                    fontWeight: isActive ? 600 : 500,
+                    boxShadow: isActive ? "0 1px 2px rgba(15,23,42,0.08)" : "none",
                   }}
-                  placeholder="Paste website URL..."
-                  aria-label="Website URL"
-                  className="studio-input min-h-[44px] sm:min-h-[40px]"
-                  style={{ paddingLeft: 36, fontSize: "16px" }}
-                />
-              </div>
-              <Button
-                type="submit"
-                variant="primary"
-                size="sm"
-                className="min-h-[44px] shrink-0 px-4 sm:min-h-[40px]"
-              >
-                Open
-              </Button>
-            </form>
-
-            <div
-              className="flex min-w-0 items-center gap-1.5"
-              role="group"
-              aria-label="Quick live demos"
-            >
-              {DEMO_OPTIONS.map(({ id, label, fullLabel, icon: Icon }) => {
-                const isActive = activeDemo === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => handleSelectDemo(id)}
-                    aria-label={`Open ${fullLabel} demo`}
-                    aria-pressed={isActive}
-                    className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2 text-xs font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:gap-1.5 sm:px-3"
-                    style={{
-                      background: isActive ? "var(--brand-glow)" : "var(--bg-subtle)",
-                      borderColor: isActive ? "var(--brand-primary)" : "var(--border-hairline)",
-                      color: isActive ? "var(--text-brand-link)" : "var(--text-primary)",
-                    }}
-                  >
-                    <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="ml-auto flex shrink-0 items-center gap-1.5 lg:ml-0">
-              <button
-                type="button"
-                data-testid="open-reload-btn"
-                onClick={handleReload}
-                aria-label="Reload preview"
-                title="Reload preview"
-                className="inline-flex h-11 min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors hover:bg-[var(--bg-subtle)] sm:h-9 sm:min-w-0 sm:px-3"
-                style={{
-                  background: "var(--bg-surface)",
-                  borderColor: "var(--border-hairline)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                <RotateCw className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Reload</span>
-              </button>
-              <button
-                type="button"
-                data-testid="open-share-btn"
-                onClick={() => void handleShare()}
-                aria-label="Share edited preview link"
-                title="Share link"
-                className="inline-flex h-11 min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors sm:h-9 sm:min-w-0 sm:px-3"
-                style={{
-                  background: justShared ? "var(--state-original-bg)" : "var(--bg-surface)",
-                  borderColor: justShared ? "var(--state-original)" : "var(--border-hairline)",
-                  color: justShared ? "var(--state-original-text)" : "var(--text-primary)",
-                }}
-              >
-                {justShared ? (
-                  <>
-                    <Check className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">Copied!</span>
-                  </>
-                ) : (
-                  <>
-                    <Share2 className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">Share</span>
-                  </>
-                )}
-              </button>
-            </div>
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          {urlInputError ? (
-            <p
-              className="m-0 text-xs font-medium"
-              style={{ color: "var(--state-danger-text)" }}
-              role="alert"
+          {/* Primary Editor Controls */}
+          <div className="order-4 flex w-full items-center justify-between gap-1.5 lg:order-3 lg:w-auto lg:justify-end">
+            <button
+              type="button"
+              data-testid="open-edit-btn"
+              aria-pressed={editMode}
+              onClick={handleToggleEditMode}
+              className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap transition-colors lg:min-h-[34px] lg:px-3"
+              style={{
+                background: editMode ? "var(--btn-solid-hover)" : "var(--btn-solid)",
+                borderColor: editMode ? "var(--btn-solid-hover)" : "var(--btn-solid)",
+                color: "#FFFFFF",
+              }}
             >
-              {urlInputError}
-            </p>
-          ) : null}
+              <MousePointerClick className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{editMode ? "Editing" : "Edit Page"}</span>
+            </button>
 
-          {/* Row 2 on desktop / Row 3 on mobile: Editor action controls */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:flex-initial">
+            <div
+              role="group"
+              aria-label="Switch between My Edits and Original"
+              data-testid="open-mode-toggle"
+              className="inline-grid min-h-[44px] shrink-0 grid-cols-2 items-center rounded-lg border p-0.5 lg:min-h-[34px]"
+              style={{
+                background: "var(--bg-subtle)",
+                borderColor: "var(--border-hairline)",
+              }}
+            >
               <button
                 type="button"
-                data-testid="open-edit-btn"
-                aria-pressed={editMode}
-                onClick={handleToggleEditMode}
-                className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3.5 sm:text-sm"
+                aria-pressed={!livePreviewBypass}
+                onClick={() => handleSetBypass(false)}
+                className="inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-[6px] border-0 px-2 text-xs font-semibold whitespace-nowrap transition-colors lg:min-h-[28px] lg:px-2.5"
                 style={{
-                  background: editMode ? "#3730A3" : "#4F46E5",
-                  borderColor: editMode ? "#312E81" : "#4F46E5",
-                  color: "#FFFFFF",
+                  background: !livePreviewBypass ? "var(--state-edited-bg)" : "transparent",
+                  color: !livePreviewBypass ? "var(--state-edited-text)" : "var(--text-secondary)",
                 }}
               >
-                <MousePointerClick className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
-                <span>{editMode ? "Editing" : "Edit Page"}</span>
+                My Edits
               </button>
-
-              <div
-                role="group"
-                aria-label="Switch between My Edits and Original"
-                data-testid="open-mode-toggle"
-                className="inline-grid min-h-[44px] shrink-0 grid-cols-2 items-center rounded-xl border p-0.5 sm:min-h-[36px]"
-                style={{
-                  background: "var(--bg-subtle)",
-                  borderColor: "var(--border-hairline)",
-                }}
-              >
-                <button
-                  type="button"
-                  aria-pressed={!livePreviewBypass}
-                  onClick={() => handleSetBypass(false)}
-                  className="inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-[10px] border-0 px-2 text-xs font-semibold whitespace-nowrap transition-colors sm:min-h-[30px] sm:px-3"
-                  style={{
-                    background: !livePreviewBypass ? "var(--state-edited-bg)" : "transparent",
-                    color: !livePreviewBypass ? "var(--state-edited-text)" : "var(--text-secondary)",
-                  }}
-                >
-                  My Edits
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={livePreviewBypass}
-                  onClick={() => handleSetBypass(true)}
-                  className="inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-[10px] border-0 px-2 text-xs font-semibold whitespace-nowrap transition-colors sm:min-h-[30px] sm:px-3"
-                  style={{
-                    background: livePreviewBypass ? "var(--state-original-bg)" : "transparent",
-                    color: livePreviewBypass ? "var(--state-original-text)" : "var(--text-secondary)",
-                  }}
-                >
-                  Original
-                </button>
-              </div>
-
               <button
                 type="button"
-                data-testid="open-drawer-btn"
-                onClick={handleOpenDrawer}
-                aria-label={`Open edits drawer (${editCount} edits)`}
-                className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-xl border px-2 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-[var(--bg-subtle)] sm:min-h-[36px] sm:px-3"
+                aria-pressed={livePreviewBypass}
+                onClick={() => handleSetBypass(true)}
+                className="inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-[6px] border-0 px-2 text-xs font-semibold whitespace-nowrap transition-colors lg:min-h-[28px] lg:px-2.5"
                 style={{
-                  background: "var(--bg-surface)",
-                  borderColor: "var(--border-hairline)",
-                  color: "var(--text-primary)",
+                  background: livePreviewBypass ? "var(--state-original-bg)" : "transparent",
+                  color: livePreviewBypass ? "var(--state-original-text)" : "var(--text-secondary)",
                 }}
               >
-                <ListChecks className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Edits ({editCount})</span>
+                Original
               </button>
             </div>
 
-            <div className="hidden items-center gap-3 sm:flex">
-              {hasConnectedState ? (
-                <StatusBadge tone={livePreviewBypass ? "original" : editCount > 0 ? "edited" : "brand"} dot>
-                  {livePreviewBypass
-                    ? "Showing Original"
-                    : editCount > 0
-                      ? `${editCount} ${editCount === 1 ? "Edit" : "Edits"} Active`
-                      : "Ready to Edit"}
-                </StatusBadge>
-              ) : (
-                <StatusBadge tone="neutral">
-                  {activeDemo ? `Demo: ${activeDemo}` : "Web Preview"}
-                </StatusBadge>
-              )}
-
-              {realExternalUrl ? (
-                <a
-                  href={realExternalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="open-site-directly-link"
-                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border px-3 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-[var(--bg-subtle)]"
-                  style={{
-                    background: "var(--bg-surface)",
-                    borderColor: "var(--border-hairline)",
-                    color: "var(--text-brand-link)",
-                    textDecoration: "none",
-                  }}
-                >
-                  <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Open Site Directly ↗</span>
-                </a>
-              ) : null}
-
-              <Link
-                href="/playground/"
-                className="studio-link hidden items-center gap-1 px-1 text-xs md:inline-flex"
-                title="Open sample playground"
-              >
-                <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Playground</span>
-              </Link>
-            </div>
-
-            {realExternalUrl ? (
-              <a
-                href={realExternalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-xl border px-3 text-xs font-semibold whitespace-nowrap sm:hidden"
-                style={{
-                  background: "var(--bg-surface)",
-                  borderColor: "var(--border-hairline)",
-                  color: "var(--text-brand-link)",
-                  textDecoration: "none",
-                }}
-              >
-                <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Open Site Directly ↗</span>
-              </a>
-            ) : null}
+            <button
+              type="button"
+              data-testid="open-drawer-btn"
+              onClick={handleOpenDrawer}
+              aria-label={`Open edits drawer (${editCount} edits)`}
+              className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg border px-2 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-[var(--bg-subtle)] lg:min-h-[34px] lg:px-2.5"
+              style={{
+                background: "var(--bg-surface)",
+                borderColor: "var(--border-hairline)",
+                color: "var(--text-primary)",
+              }}
+            >
+              <ListChecks className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Edits ({editCount})</span>
+            </button>
 
             <span className="sr-only">
               Mode: {activeModeLabel}
               {targetOrigin ? `, site ${targetOrigin}` : ""}
             </span>
           </div>
+
+          {/* Single DOM Share Button (mobile row 2 right, desktop end of toolbar) */}
+          <button
+            type="button"
+            data-testid="open-share-btn"
+            onClick={() => void handleShare()}
+            aria-label="Share edited preview link"
+            title="Share link"
+            className="order-3 ml-auto inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-[var(--bg-subtle)] lg:order-4 lg:ml-0 lg:min-h-[34px] lg:min-w-0"
+            style={{
+              background: justShared ? "var(--state-original-bg)" : "var(--bg-surface)",
+              borderColor: justShared ? "var(--state-original)" : "var(--border-hairline)",
+              color: justShared ? "var(--state-original-text)" : "var(--text-primary)",
+            }}
+          >
+            {justShared ? (
+              <>
+                <Check className="h-4 w-4 shrink-0 lg:h-3.5 lg:w-3.5" aria-hidden="true" />
+                <span className="hidden lg:inline">Copied</span>
+              </>
+            ) : (
+              <>
+                <Share2 className="h-4 w-4 shrink-0 lg:h-3.5 lg:w-3.5" aria-hidden="true" />
+                <span className="hidden lg:inline">Share</span>
+              </>
+            )}
+          </button>
+
+          {realExternalUrl ? (
+            <a
+              href={realExternalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="open-site-directly-link"
+              className="order-5 hidden min-h-[34px] shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold whitespace-nowrap transition-colors hover:underline lg:inline-flex"
+              style={{
+                color: "var(--text-brand-link)",
+                textUnderlineOffset: "3px",
+              }}
+            >
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Open Site Directly</span>
+            </a>
+          ) : null}
+
+          {urlInputError ? (
+            <p
+              className="order-6 m-0 w-full text-xs font-medium lg:hidden"
+              style={{ color: "var(--state-danger-text)" }}
+              role="alert"
+            >
+              {urlInputError}
+            </p>
+          ) : null}
         </div>
       </div>
+
+      {urlInputError ? (
+        <div
+          className="hidden shrink-0 border-b px-4 py-1.5 text-xs font-medium lg:block"
+          style={{
+            background: "var(--state-danger-bg)",
+            borderColor: "var(--border-hairline)",
+            color: "var(--state-danger-text)",
+          }}
+          role="alert"
+        >
+          <div className="mx-auto max-w-[1440px]">{urlInputError}</div>
+        </div>
+      ) : null}
 
       {/* Calm Inline Banner if Demo Preview API Isn't Responding */}
       {demoSlowBanner && !externalError ? (
@@ -803,23 +765,22 @@ function OpenLiveEditorContent() {
         >
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
             <div className="flex min-w-0 items-center gap-2">
-              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                The live preview server is still waking up or unavailable. You can try the interactive Sandbox on Home anytime.
+                The live preview server is still waking up or unavailable. You can try the interactive storefront on Home anytime.
               </span>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Link
                 href="/"
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-3 text-xs font-semibold"
+                className="inline-flex min-h-[34px] items-center rounded-lg px-3 text-xs font-semibold"
                 style={{
-                  background: "#4F46E5",
+                  background: "var(--btn-solid)",
                   color: "#FFFFFF",
                   textDecoration: "none",
                 }}
               >
                 Open Home Sandbox
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
               <button
                 type="button"
@@ -841,10 +802,10 @@ function OpenLiveEditorContent() {
           <div className="flex flex-1 items-center justify-center p-5">
             <div className="rl-card w-full max-w-lg space-y-5 text-center">
               <div
-                className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl"
+                className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg"
                 style={{ background: "var(--state-edited-bg)", color: "var(--state-edited-text)" }}
               >
-                <AlertCircle className="h-6 w-6" aria-hidden="true" />
+                <AlertCircle className="h-5 w-5" aria-hidden="true" />
               </div>
 
               <div className="space-y-2">
@@ -855,7 +816,7 @@ function OpenLiveEditorContent() {
                   {externalError.headline}
                 </h1>
                 <p className="m-0 text-sm leading-6" style={{ color: "var(--text-primary)" }}>
-                  To keep your passwords private, websites you log into are edited directly inside your own browser — never through a web preview.
+                  To keep your passwords private, websites you log into are edited directly inside your own browser, never through a web preview.
                 </p>
                 <p className="m-0 text-xs leading-5" style={{ color: "var(--text-secondary)" }}>
                   {externalError.message}
@@ -866,7 +827,7 @@ function OpenLiveEditorContent() {
                 <Link href="/mobile/" style={{ textDecoration: "none" }}>
                   <Button variant="primary" size="md" className="min-h-[44px] w-full sm:w-auto">
                     <Smartphone className="h-4 w-4" aria-hidden="true" />
-                    Edit Logged-In Sites Safely →
+                    Edit Logged-In Sites Safely
                   </Button>
                 </Link>
                 <Button
@@ -889,17 +850,16 @@ function OpenLiveEditorContent() {
                     className="studio-link inline-flex items-center gap-1 text-xs font-semibold"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Open Site Directly ↗</span>
+                    <span>Open Site Directly</span>
                   </a>
                 </div>
               ) : null}
 
               <div
-                className="flex flex-wrap items-center justify-center gap-4 border-t pt-4 text-xs"
+                className="flex flex-wrap items-center justify-center gap-5 border-t pt-4 text-xs"
                 style={{ borderColor: "var(--border-hairline)", color: "var(--text-secondary)" }}
               >
-                <Link href="/" className="studio-link inline-flex items-center gap-1">
-                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                <Link href="/" className="studio-link">
                   Try Home Sandbox
                 </Link>
                 <Link href="/playground/" className="studio-link inline-flex items-center gap-1">

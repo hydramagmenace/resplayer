@@ -5,21 +5,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CheckCircle2,
-  Download,
   Globe,
   Home,
   Moon,
   RefreshCw,
   Settings,
-  ShieldCheck,
   Smartphone,
-  Sparkles,
   Sun,
 } from "lucide-react";
 import { Button, UndoToast } from "@resplayer/ui";
 import { getBasePath } from "@/lib/api-client";
 import { useStudio } from "@/lib/store";
 import { Modal } from "./Modal";
+import { RespLayerMark } from "./RespLayerMark";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: Home },
@@ -36,6 +34,7 @@ function normalizePath(path: string): string {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = normalizePath(usePathname() || "/");
   const isOpenRoute = pathname.startsWith("/open/");
+  const isHomeRoute = pathname === "/";
   const {
     theme,
     toggleTheme,
@@ -67,36 +66,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div
       className={`flex flex-col ${
         isOpenRoute
-          ? "h-dvh overflow-hidden pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0"
-          : "min-h-screen pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0"
+          ? "h-dvh overflow-hidden pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0"
+          : "min-h-screen pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0"
       }`}
     >
       <header
         className="sticky top-0 z-30 border-b"
         style={{
           background: "var(--surface-glass)",
-          backdropFilter: "blur(16px) saturate(180%)",
-          WebkitBackdropFilter: "blur(16px) saturate(180%)",
+          backdropFilter: "blur(18px) saturate(180%)",
+          WebkitBackdropFilter: "blur(18px) saturate(180%)",
           borderColor: "var(--border-hairline)",
         }}
       >
-        <div className="studio-container flex h-16 items-center justify-between gap-3">
-          <div className="flex items-center gap-6">
+        <div className="studio-container flex h-[60px] items-center justify-between gap-4">
+          <div className="flex items-center gap-9">
             <Link
               href="/"
-              className="flex items-center gap-2.5 text-decoration-none"
+              className="flex items-center gap-2.5"
               style={{ textDecoration: "none", color: "var(--text-primary)" }}
             >
+              <RespLayerMark size={26} />
               <span
-                className="flex h-8 w-8 items-center justify-center rounded-[10px]"
-                style={{ background: "#4F46E5", color: "#FFFFFF" }}
-                aria-hidden="true"
-              >
-                <Sparkles className="h-4 w-4" />
-              </span>
-              <span
-                className="text-[17px] font-bold tracking-tight"
-                style={{ fontFamily: "var(--font-display)" }}
+                className="text-[16px] font-bold tracking-tight"
+                style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.02em" }}
               >
                 RespLayer
               </span>
@@ -113,8 +106,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               ) : null}
             </Link>
 
-            <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
-              {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+            <nav className="hidden items-center gap-6 md:flex" aria-label="Main navigation">
+              {NAV_ITEMS.map(({ href, label }) => {
                 const isActive =
                   href === "/"
                     ? pathname === "/" || pathname.startsWith("/site/") || pathname.startsWith("/share/")
@@ -123,12 +116,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={href}
                     href={href}
-                    className={`studio-nav-pill inline-flex items-center gap-1.5 ${
-                      isActive ? "studio-nav-pill--active" : ""
-                    }`}
-                    style={{ textDecoration: "none" }}
+                    className={`studio-nav-link ${isActive ? "studio-nav-link--active" : ""}`}
+                    aria-current={isActive ? "page" : undefined}
                   >
-                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                     {label}
                   </Link>
                 );
@@ -136,15 +126,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             {extensionStatus === "connected" ? (
               <button
                 type="button"
                 onClick={() => void recheckExtension()}
-                className="rl-badge rl-badge--original border-0 cursor-pointer"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 border-0 bg-transparent px-2 text-xs font-semibold sm:min-h-[36px]"
+                style={{ color: "var(--state-original-text)" }}
                 title={`Browser helper connected${extensionVersion ? ` (v${extensionVersion})` : ""}. Click to refresh.`}
               >
-                <span className="rl-badge__dot" aria-hidden="true" />
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ background: "var(--state-original)" }}
+                  aria-hidden="true"
+                />
                 <span className="hidden sm:inline">Extension Connected</span>
                 <span className="sm:hidden">Connected</span>
               </button>
@@ -152,15 +147,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setInstallModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
-                style={{
-                  background: "var(--bg-surface)",
-                  borderColor: "var(--border-hairline)",
-                  color: "var(--text-primary)",
-                }}
+                className="inline-flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent px-2 text-xs font-semibold transition-colors hover:underline sm:min-h-[36px] sm:text-[13px]"
+                style={{ color: "var(--text-brand-link)", textUnderlineOffset: "3px" }}
               >
-                <Download className="h-3.5 w-3.5" style={{ color: "var(--text-brand-link)" }} aria-hidden="true" />
-                <span className="hidden sm:inline">Install Extension</span>
+                <span className="hidden sm:inline">Install extension</span>
                 <span className="sm:hidden">Install</span>
               </button>
             )}
@@ -168,11 +158,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label={theme === "light" ? "Switch to soft dark theme" : "Switch to warm light theme"}
-              title={theme === "light" ? "Switch to Soft Dark" : "Switch to Warm Light"}
-              className="flex h-11 w-11 items-center justify-center rounded-full border transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer sm:h-9 sm:w-9"
+              aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+              title={theme === "light" ? "Switch to Dark" : "Switch to Light"}
+              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border transition-colors hover:bg-[var(--bg-subtle)] sm:h-9 sm:w-9"
               style={{
-                background: "var(--bg-surface)",
+                background: "transparent",
                 borderColor: "var(--border-hairline)",
                 color: "var(--text-primary)",
               }}
@@ -187,17 +177,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</main>
       ) : (
         <>
-          <main className="flex-1 py-6 pb-24 sm:py-10 md:pb-8">
-            <div className="studio-container">{children}</div>
-          </main>
+          {isHomeRoute ? (
+            <main className="flex-1 pb-20 md:pb-12">{children}</main>
+          ) : (
+            <main className="flex-1 py-8 pb-24 sm:py-12 md:pb-12">
+              <div className="studio-container">{children}</div>
+            </main>
+          )}
 
-          <footer className="border-t py-6" style={{ borderColor: "var(--border-hairline)" }}>
-            <div className="studio-container flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-              <div className="flex items-center gap-2 text-sm" style={{ color: "var(--text-secondary)" }}>
-                <ShieldCheck className="h-4 w-4 shrink-0" style={{ color: "var(--state-original)" }} aria-hidden="true" />
-                <span>Zero server changes. Every edit stays safely in your browser.</span>
+          <footer className="border-t py-8" style={{ borderColor: "var(--border-hairline)" }}>
+            <div className="studio-container flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-2.5 text-sm" style={{ color: "var(--text-secondary)" }}>
+                <RespLayerMark size={18} />
+                <span>Every edit stays in your browser and never modifies the live site.</span>
               </div>
-              <div className="flex flex-wrap items-center gap-4 text-xs" style={{ color: "var(--text-secondary)" }}>
+              <div className="flex flex-wrap items-center gap-5 text-xs font-medium">
                 <Link href="/open/" className="studio-link">
                   Live Editor
                 </Link>
@@ -208,7 +202,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   Get App
                 </Link>
                 <Link href="/settings/" className="studio-link">
-                  Privacy &amp; Settings
+                  Privacy and Settings
                 </Link>
               </div>
             </div>
@@ -216,12 +210,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </>
       )}
 
-      {/* Mobile Bottom Navigation Bar */}
+      {/* Mobile Bottom Tab Bar (iOS-style frosted bar, clean Cobalt active state) */}
       <nav
         aria-label="Mobile navigation"
         className="studio-bottom-nav fixed inset-x-0 bottom-0 z-30 md:hidden"
       >
-        <div className="mx-auto flex max-w-md items-center justify-around gap-1 px-2 pt-2 pb-2">
+        <div className="mx-auto flex max-w-md items-stretch justify-around px-1">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const isActive =
               href === "/"
@@ -236,8 +230,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   isActive ? "studio-bottom-nav-link--active" : ""
                 }`}
               >
-                <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <span className="whitespace-nowrap text-[11px] leading-tight sm:text-xs">{label}</span>
+                <Icon className="h-[19px] w-[19px] shrink-0" strokeWidth={isActive ? 2.2 : 1.8} aria-hidden="true" />
+                <span className="whitespace-nowrap">{label}</span>
               </Link>
             );
           })}
@@ -255,76 +249,66 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Modal
         open={installModalOpen}
         onClose={() => setInstallModalOpen(false)}
-        title="Install Free Browser Extension"
-        description="Edit any website directly with a calm floating pill—no sign-up needed."
+        title="Install free browser extension"
+        description="Edit any webpage directly with a quiet floating control, no sign-up required."
       >
         <div className="space-y-4">
-          <ol className="m-0 list-none space-y-3 p-0">
-            <li
-              className="flex items-start gap-3 rounded-xl border p-3.5"
-              style={{ background: "var(--bg-subtle)", borderColor: "var(--border-hairline)" }}
-            >
+          <ol className="studio-ledger m-0 list-none p-0">
+            <li className="flex items-start gap-3 p-4">
               <span
                 className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-                style={{ background: "#4F46E5" }}
+                style={{ background: "var(--btn-solid)" }}
               >
                 1
               </span>
               <div>
                 <p className="m-0 text-sm font-semibold">Add RespLayer to Chrome or Edge</p>
-                <p className="m-0 mt-0.5 text-xs" style={{ color: "var(--text-secondary)" }}>
-                  Download the latest extension release or load the built extension folder from developer extensions.
+                <p className="m-0 mt-0.5 text-xs leading-5" style={{ color: "var(--text-secondary)" }}>
+                  Download the extension release or load the built extension folder from your browser extensions page.
                 </p>
               </div>
             </li>
-            <li
-              className="flex items-start gap-3 rounded-xl border p-3.5"
-              style={{ background: "var(--bg-subtle)", borderColor: "var(--border-hairline)" }}
-            >
+            <li className="flex items-start gap-3 p-4">
               <span
                 className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-                style={{ background: "#4F46E5" }}
+                style={{ background: "var(--btn-solid)" }}
               >
                 2
               </span>
               <div>
-                <p className="m-0 text-sm font-semibold">Open any website and click &ldquo;Edit Page&rdquo;</p>
-                <p className="m-0 mt-0.5 text-xs" style={{ color: "var(--text-secondary)" }}>
+                <p className="m-0 text-sm font-semibold">Open any website and click Edit Page</p>
+                <p className="m-0 mt-0.5 text-xs leading-5" style={{ color: "var(--text-secondary)" }}>
                   Click any price, label, or number, type your change, and press Enter.
                 </p>
               </div>
             </li>
-            <li
-              className="flex items-start gap-3 rounded-xl border p-3.5"
-              style={{ background: "var(--bg-subtle)", borderColor: "var(--border-hairline)" }}
-            >
+            <li className="flex items-start gap-3 p-4">
               <span
                 className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-                style={{ background: "#4F46E5" }}
+                style={{ background: "var(--btn-solid)" }}
               >
                 3
               </span>
               <div>
-                <p className="m-0 text-sm font-semibold">Refresh anytime—your edits stay</p>
-                <p className="m-0 mt-0.5 text-xs" style={{ color: "var(--text-secondary)" }}>
-                  Flip the single switch between <strong>My Edits</strong> and <strong>Show Original</strong> whenever you want.
+                <p className="m-0 text-sm font-semibold">Refresh anytime and your edits stay</p>
+                <p className="m-0 mt-0.5 text-xs leading-5" style={{ color: "var(--text-secondary)" }}>
+                  Switch between <strong>My Edits</strong> and <strong>Original</strong> whenever you want.
                 </p>
               </div>
             </li>
           </ol>
 
           <div
-            className="flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs"
+            className="flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-xs"
             style={{ background: "var(--state-original-bg)", color: "var(--state-original-text)" }}
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              You can already try RespLayer right now in the <strong>Try It Live</strong> box on Home or in the{" "}
-              <strong>Playground</strong> without installing anything.
+              You can try RespLayer right now on the Home page or in the Playground without installing anything.
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <Button
               variant="secondary"
               size="sm"
@@ -333,18 +317,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }}
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              Check Connection
+              Check connection
             </Button>
             <div className="flex flex-wrap items-center gap-2">
               <Link href="/mobile/" onClick={() => setInstallModalOpen(false)} style={{ textDecoration: "none" }}>
                 <Button variant="ghost" size="sm">
                   <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
-                  Phone Setup
+                  Phone setup
                 </Button>
               </Link>
               <Link href="/settings/" onClick={() => setInstallModalOpen(false)} style={{ textDecoration: "none" }}>
                 <Button variant="ghost" size="sm">
-                  Extension ID Setup
+                  Extension ID
                 </Button>
               </Link>
               <Button variant="primary" size="sm" onClick={() => setInstallModalOpen(false)}>

@@ -1,13 +1,13 @@
 {
   "name": "RespLayer Studio",
   "short_name": "RespLayer",
-  "description": "Point, click, and save friendly browser-local edits to any live website.",
+  "description": "Edit text, prices, and numbers on any live webpage directly in your browser.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#FAF9F7",
-  "theme_color": "#4F46E5",
+  "background_color": "#F6F7F9",
+  "theme_color": "#0B57D0",
   "icons": [
     {
       "src": "./icons/icon-192.png",

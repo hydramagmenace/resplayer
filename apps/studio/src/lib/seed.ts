@@ -106,7 +106,7 @@ export function createSampleOrigins(): StudioOrigin[] {
       id: "sample-shop",
       origin: "https://shop.example.com",
       label: "ShopExample",
-      accentColor: "#4F46E5",
+      accentColor: "#0B57D0",
       activeSessionId: "sample-shop-demo",
       updatedAt: now,
       isSample: true,

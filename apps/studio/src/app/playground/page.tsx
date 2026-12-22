@@ -4,21 +4,19 @@ import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  ArrowRight,
   CreditCard,
   LayoutDashboard,
   Lock,
   LogOut,
   RefreshCw,
   ShieldCheck,
-  ShoppingBag,
-  Sparkles,
   Store,
   Wifi,
 } from "lucide-react";
 import { Button, StatusBadge } from "@resplayer/ui";
 import {
   apiClient,
+  getBasePath,
   type DemoPrivateDashboardResult,
   type DemoStorefrontResult,
 } from "@/lib/api-client";
@@ -56,13 +54,14 @@ function writeStoredDemoToken(token: string | null): void {
 function PlaygroundContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const basePath = getBasePath();
 
   const rawAuthParam = searchParams.get("auth");
   const authMode: AuthFlowMode | null =
     rawAuthParam === "required" || rawAuthParam === "redirect" ? rawAuthParam : null;
   const activeMode: PlaygroundMode = authMode ? "account" : "public";
 
-  // Public Store state (100% backwards-compatible)
+  // Public Store state
   const [data, setData] = useState<DemoStorefrontData>(FALLBACK_DEMO_STOREFRONT);
   const [source, setSource] = useState<DemoStorefrontResult["source"]>("server");
   const [overrideHeader, setOverrideHeader] = useState<string | null>(null);
@@ -109,13 +108,11 @@ function PlaygroundContent() {
     }
   }, []);
 
-  // Load Public Store data when in public mode
   useEffect(() => {
     if (activeMode !== "public") return;
     void loadStorefront();
   }, [activeMode, loadStorefront]);
 
-  // Hydrate auth token from localStorage in account mode without SSR mismatch
   useEffect(() => {
     const stored = readStoredDemoToken();
     setAuthToken(stored);
@@ -156,7 +153,6 @@ function PlaygroundContent() {
       writeStoredDemoToken(loginResult.token);
       setAuthToken(loginResult.token);
       setAccountTab("overview");
-      // Strictly keep URL unchanged under ?auth=required; only push under ?auth=redirect
       if (authMode === "redirect") {
         router.push("/playground/?auth=redirect&view=dashboard");
       }
@@ -173,7 +169,6 @@ function PlaygroundContent() {
     setPrivateOverrideHeader(null);
     setPrivateLoadedAt(null);
     setAccountTab("overview");
-    // Stay strictly on the same URL under ?auth=required; return to login query under ?auth=redirect
     if (authMode === "redirect") {
       router.push("/playground/?auth=redirect");
     }
@@ -192,12 +187,12 @@ function PlaygroundContent() {
 
   return (
     <div className="space-y-8">
-      {/* Subtle Mode Switcher */}
+      {/* Mode Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="tablist"
           aria-label="Playground mode"
-          className="inline-grid grid-cols-2 gap-1 rounded-2xl border p-1"
+          className="inline-grid grid-cols-2 gap-1 rounded-lg border p-1"
           style={{
             background: "var(--bg-subtle)",
             borderColor: "var(--border-hairline)",
@@ -208,10 +203,11 @@ function PlaygroundContent() {
             role="tab"
             aria-selected={activeMode === "public"}
             onClick={() => handleModeSwitch("public")}
-            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border-0 px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3.5 sm:text-sm"
+            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border-0 px-3.5 text-xs font-semibold whitespace-nowrap transition-colors sm:min-h-[34px] sm:text-sm"
             style={{
-              background: activeMode === "public" ? "#4F46E5" : "transparent",
-              color: activeMode === "public" ? "#FFFFFF" : "var(--text-secondary)",
+              background: activeMode === "public" ? "var(--bg-surface)" : "transparent",
+              color: activeMode === "public" ? "var(--text-primary)" : "var(--text-secondary)",
+              boxShadow: activeMode === "public" ? "0 1px 2px rgba(15,23,42,0.08)" : "none",
             }}
           >
             <Store className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -222,10 +218,11 @@ function PlaygroundContent() {
             role="tab"
             aria-selected={activeMode === "account"}
             onClick={() => handleModeSwitch("account")}
-            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border-0 px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3.5 sm:text-sm"
+            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border-0 px-3.5 text-xs font-semibold whitespace-nowrap transition-colors sm:min-h-[34px] sm:text-sm"
             style={{
-              background: activeMode === "account" ? "#4F46E5" : "transparent",
-              color: activeMode === "account" ? "#FFFFFF" : "var(--text-secondary)",
+              background: activeMode === "account" ? "var(--bg-surface)" : "transparent",
+              color: activeMode === "account" ? "var(--text-primary)" : "var(--text-secondary)",
+              boxShadow: activeMode === "account" ? "0 1px 2px rgba(15,23,42,0.08)" : "none",
             }}
           >
             <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -233,11 +230,8 @@ function PlaygroundContent() {
           </button>
         </div>
 
-        <Link
-          href="/mobile/"
-          className="studio-link inline-flex items-center gap-1 text-xs font-semibold"
-        >
-          Edit your own logged-in sites →
+        <Link href="/mobile/" className="studio-link text-xs font-semibold">
+          Edit your own logged-in sites
         </Link>
       </div>
 
@@ -245,8 +239,8 @@ function PlaygroundContent() {
         <>
           {/* Header */}
           <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <div className="mb-2 flex flex-wrap items-center gap-2">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {isEditedLocally ? (
                   <StatusBadge tone="edited" dot data-testid="playground-source-badge">
                     Edited Locally
@@ -271,14 +265,14 @@ function PlaygroundContent() {
               >
                 {data.storeName} Playground
               </h1>
-              <p className="m-0 mt-2 max-w-2xl text-sm" style={{ color: "var(--text-secondary)" }}>
-                This live sample storefront fetches fresh data every time the page loads or refreshes. Open the RespLayer browser helper, click any value below, save an edit, and reload the page to see your edit stay automatically.
+              <p className="m-0 max-w-2xl text-sm leading-6" style={{ color: "var(--text-secondary)" }}>
+                This sample storefront fetches fresh data on every page load. Open the RespLayer browser helper, click any value below, save an edit, and reload to see it persist locally.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex shrink-0 flex-wrap items-center gap-3 sm:flex-nowrap">
               {lastLoadedAt ? (
-                <span className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                <span className="whitespace-nowrap text-xs" style={{ color: "var(--text-secondary)" }}>
                   Updated {lastLoadedAt}
                 </span>
               ) : null}
@@ -287,6 +281,7 @@ function PlaygroundContent() {
                 size="sm"
                 onClick={() => void loadStorefront()}
                 disabled={loading}
+                className="min-h-[44px] sm:min-h-[36px]"
               >
                 <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
                 Refresh Data
@@ -294,136 +289,143 @@ function PlaygroundContent() {
             </div>
           </section>
 
-          {/* Primary Metric Targets */}
+          {/* Featured Studio Showcase + Primary Metrics Ledger */}
           <section
             aria-label="Storefront summary metrics"
-            className="grid gap-5 sm:grid-cols-3"
+            className="overflow-hidden rounded-xl border"
+            style={{ background: "var(--bg-surface)", borderColor: "var(--border-hairline)" }}
           >
-            <div className="rl-card">
-              <p className="m-0 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-secondary)" }}>
-                Monthly Revenue
-              </p>
-              <p
-                data-testid="metric-revenue"
-                className="m-0 mt-2 text-3xl font-bold tracking-tight"
-                style={{ fontFamily: "var(--font-display)", color: "var(--text-primary)" }}
+            <div className="grid md:grid-cols-[1.05fr_1fr]">
+              <div
+                className="relative aspect-[4/3] overflow-hidden border-b md:aspect-auto md:min-h-[340px] md:border-r md:border-b-0"
+                style={{ borderColor: "var(--border-hairline)", background: "var(--surface-band)" }}
               >
-                {data.metrics.revenue}
-              </p>
-              <p className="m-0 mt-1.5 text-xs" style={{ color: "var(--text-secondary)" }}>
-                Click this number with the browser helper to change it.
-              </p>
-            </div>
-
-            <div className="rl-card">
-              <p className="m-0 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-secondary)" }}>
-                Current Status
-              </p>
-              <div className="mt-3">
-                <span
-                  data-testid="metric-status"
-                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-base font-semibold"
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`${basePath}/images/demo-store-product.png`}
+                  alt="Studio Pour-Over Kettle in brushed aluminum on a light stone plinth"
+                  className="h-full w-full object-cover object-center dark:brightness-[0.88] dark:contrast-[1.03]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 hidden dark:block"
                   style={{
-                    background: isEditedLocally ? "var(--state-edited-bg)" : "var(--bg-subtle)",
-                    color: isEditedLocally ? "var(--state-edited-text)" : "var(--text-primary)",
+                    background:
+                      "radial-gradient(circle at 50% 48%, rgba(11,14,20,0) 45%, rgba(11,14,20,0.44) 100%)",
                   }}
-                >
-                  {data.metrics.status}
-                </span>
+                />
               </div>
-              <p className="m-0 mt-2 text-xs" style={{ color: "var(--text-secondary)" }}>
-                Great for testing quick status label updates.
-              </p>
-            </div>
 
-            <div className="rl-card">
-              <p className="m-0 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-secondary)" }}>
-                Orders
-              </p>
-              <p
-                data-testid="metric-orders"
-                className="m-0 mt-2 text-3xl font-bold tracking-tight"
-                style={{ fontFamily: "var(--font-display)", color: "var(--text-primary)" }}
-              >
-                {data.metrics.orders}
-              </p>
-              <p className="m-0 mt-1.5 text-xs" style={{ color: "var(--text-secondary)" }}>
-                Live order counter loaded on every refresh.
-              </p>
+              <div className="flex flex-col justify-center p-6 sm:p-8 lg:p-10">
+                <h2
+                  className="m-0 text-2xl font-bold tracking-tight"
+                  style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.025em" }}
+                >
+                  Studio Pour-Over Kettle
+                </h2>
+                <p className="m-0 mt-1 text-sm" style={{ color: "var(--text-secondary)" }}>
+                  Brushed aluminum with solid walnut handle
+                </p>
+
+                <div
+                  className="mt-6 divide-y border-t border-b"
+                  style={{ borderColor: "var(--border-hairline)" }}
+                >
+                  <div className="flex items-center justify-between gap-4 py-3.5" style={{ borderColor: "var(--border-hairline)" }}>
+                    <span className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
+                      Monthly Revenue
+                    </span>
+                    <span
+                      data-testid="metric-revenue"
+                      className="text-2xl font-bold tracking-tight"
+                      style={{ fontFamily: "var(--font-display)", color: "var(--text-primary)" }}
+                    >
+                      {data.metrics.revenue}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 py-3.5" style={{ borderColor: "var(--border-hairline)" }}>
+                    <span className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
+                      Current Status
+                    </span>
+                    <span
+                      data-testid="metric-status"
+                      className="inline-flex items-center rounded-md px-2.5 py-1 text-sm font-semibold"
+                      style={{
+                        background: isEditedLocally ? "var(--state-edited-bg)" : "var(--bg-subtle)",
+                        color: isEditedLocally ? "var(--state-edited-text)" : "var(--text-primary)",
+                      }}
+                    >
+                      {data.metrics.status}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 py-3.5" style={{ borderColor: "var(--border-hairline)" }}>
+                    <span className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
+                      Orders
+                    </span>
+                    <span
+                      data-testid="metric-orders"
+                      className="text-2xl font-bold tracking-tight"
+                      style={{ fontFamily: "var(--font-display)", color: "var(--text-primary)" }}
+                    >
+                      {data.metrics.orders}
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
           </section>
 
-          {/* Product Cards */}
-          <section aria-labelledby="products-heading" className="space-y-4">
-            <div className="flex items-center gap-2">
-              <ShoppingBag className="h-5 w-5" style={{ color: "var(--text-brand-link)" }} aria-hidden="true" />
-              <h2
-                id="products-heading"
-                className="m-0 text-xl font-bold tracking-tight"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                Featured Items
-              </h2>
-            </div>
+          {/* Featured Items Ledger */}
+          <section aria-labelledby="products-heading" className="space-y-3">
+            <h2
+              id="products-heading"
+              className="m-0 text-lg font-bold tracking-tight"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              Featured Items
+            </h2>
 
-            <div className="grid gap-5 md:grid-cols-3">
+            <div className="studio-ledger">
               {data.items.map((item) => {
                 const stockLabel =
                   item.stock ?? (item.inStock === false ? "Out of Stock" : "In Stock");
                 const inStock = stockLabel === "In Stock";
                 return (
-                  <article key={item.id} className="rl-card flex flex-col justify-between gap-4">
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className="rounded-md px-2 py-0.5 text-xs font-medium"
-                          style={{ background: "var(--bg-subtle)", color: "var(--text-secondary)" }}
-                        >
-                          {item.category ?? "Store Item"}
-                        </span>
-                        <span
-                          className="text-xs font-semibold"
-                          style={{
-                            color: inStock
-                              ? "var(--state-original-text)"
-                              : "var(--state-edited-text)",
-                          }}
-                        >
-                          {stockLabel}
-                        </span>
-                      </div>
+                  <article
+                    key={item.id}
+                    className="flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center sm:px-6"
+                  >
+                    <div className="min-w-0">
                       <h3
-                        className="m-0 mt-3 text-base font-semibold"
+                        className="m-0 text-[15px] font-semibold"
                         style={{ fontFamily: "var(--font-display)" }}
                       >
                         {item.name}
                       </h3>
+                      <p className="m-0 mt-0.5 text-xs" style={{ color: "var(--text-secondary)" }}>
+                        {item.category ?? "Store Item"}
+                      </p>
                     </div>
 
-                    <div
-                      className="flex items-end justify-between border-t pt-3"
-                      style={{ borderColor: "var(--border-hairline)" }}
-                    >
-                      <div>
-                        <p className="m-0 text-xs" style={{ color: "var(--text-secondary)" }}>
-                          Price
-                        </p>
-                        <p
-                          className="m-0 text-lg font-bold"
-                          style={{ fontFamily: "var(--font-display)" }}
-                        >
-                          {item.price}
-                        </p>
-                      </div>
-                      {typeof item.orders === "number" ? (
-                        <span className="text-xs" style={{ color: "var(--text-secondary)" }}>
-                          {item.orders} orders
-                        </span>
-                      ) : (
-                        <span className="text-xs" style={{ color: "var(--text-secondary)" }}>
-                          Ready to ship
-                        </span>
-                      )}
+                    <div className="flex items-center gap-6 sm:shrink-0">
+                      <span
+                        className="text-xs font-semibold"
+                        style={{
+                          color: inStock
+                            ? "var(--state-original-text)"
+                            : "var(--state-edited-text)",
+                        }}
+                      >
+                        {stockLabel}
+                      </span>
+                      <span
+                        className="min-w-[68px] text-right text-base font-bold"
+                        style={{ fontFamily: "var(--font-display)" }}
+                      >
+                        {item.price}
+                      </span>
                     </div>
                   </article>
                 );
@@ -431,28 +433,17 @@ function PlaygroundContent() {
             </div>
           </section>
 
-          {/* Friendly Tip Strip */}
+          {/* Quiet Tip */}
           <div
-            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-sm"
-            style={{
-              background: "var(--bg-subtle)",
-              borderColor: "var(--border-hairline)",
-              color: "var(--text-secondary)",
-            }}
+            className="flex flex-wrap items-center justify-between gap-3 border-t pt-5 text-sm"
+            style={{ borderColor: "var(--border-hairline)", color: "var(--text-secondary)" }}
           >
-            <div className="flex min-w-0 items-center gap-2.5">
-              <Sparkles className="h-4 w-4 shrink-0" style={{ color: "var(--text-brand-link)" }} aria-hidden="true" />
-              <span>
-                Every refresh fetches fresh data cleanly. If an edit is active in your browser helper, the badge at the top switches to{" "}
-                <strong style={{ color: "var(--state-edited-text)" }}>Edited Locally</strong>.
-              </span>
-            </div>
-            <Link
-              href="/playground/?auth=required"
-              className="studio-link inline-flex shrink-0 items-center gap-1 text-xs font-semibold"
-            >
+            <span>
+              Every refresh fetches fresh data cleanly. Active browser helper edits switch the status above to{" "}
+              <strong style={{ color: "var(--state-edited-text)" }}>Edited Locally</strong>.
+            </span>
+            <Link href="/playground/?auth=required" className="studio-link text-xs font-semibold">
               Try Logged-In Account Demo
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
         </>
@@ -462,12 +453,12 @@ function PlaygroundContent() {
         </div>
       ) : !authToken ? (
         /* Logged-Out View */
-        <section className="mx-auto max-w-md space-y-5 py-2">
+        <section className="mx-auto max-w-md space-y-5 py-4">
           <div className="rl-card space-y-6">
             <div className="space-y-2 text-center">
               <span
-                className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl text-white"
-                style={{ background: "#4F46E5" }}
+                className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl text-white"
+                style={{ background: "var(--btn-solid)" }}
                 aria-hidden="true"
               >
                 <Lock className="h-5 w-5" />
@@ -475,7 +466,7 @@ function PlaygroundContent() {
               <h1
                 data-testid="demo-login-heading"
                 className="m-0 text-2xl font-bold tracking-tight"
-                style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.02em" }}
+                style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.025em" }}
               >
                 Sign in to ShopExample
               </h1>
@@ -525,22 +516,26 @@ function PlaygroundContent() {
                 size="lg"
                 data-testid="demo-signin-btn"
                 disabled={signingIn}
-                className="min-h-[48px] w-full"
+                className="min-h-[46px] w-full"
               >
                 {signingIn ? "Signing in..." : "Sign In"}
               </Button>
             </form>
 
             <div
-              className="flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-xs leading-5"
+              className="flex items-start gap-2 rounded-lg px-3.5 py-2.5 text-xs leading-5"
               style={{
                 background: "var(--bg-subtle)",
                 color: "var(--text-secondary)",
               }}
             >
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "var(--state-original)" }} aria-hidden="true" />
+              <ShieldCheck
+                className="mt-0.5 h-4 w-4 shrink-0"
+                style={{ color: "var(--state-original)" }}
+                aria-hidden="true"
+              />
               <span>
-                Safe practice account — edits stay inside your own browser and never touch a real login or password.
+                Safe practice account. Edits stay inside your own browser and never touch a real login or password.
               </span>
             </div>
           </div>
@@ -550,10 +545,10 @@ function PlaygroundContent() {
           Loading your account...
         </div>
       ) : (
-        /* Logged-In Private Dashboard View */
+        /* Logged-In Private Dashboard View (Sign Out cleanly aligned on desktop!) */
         <div className="space-y-6">
-          <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="space-y-2">
+          <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+            <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 {isPrivateEditedLocally ? (
                   <StatusBadge tone="edited" dot data-testid="private-source-badge">
@@ -578,14 +573,14 @@ function PlaygroundContent() {
               >
                 Welcome back, Alex
               </h1>
-              <p className="m-0 max-w-2xl text-sm" style={{ color: "var(--text-secondary)" }}>
+              <p className="m-0 max-w-2xl text-sm leading-6" style={{ color: "var(--text-secondary)" }}>
                 Signed-in demo view ({authMode === "redirect" ? "redirect login" : "same-URL login"}). Try editing the greeting, balance, and plan name with your browser helper, then reload or sign out and sign back in.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex shrink-0 flex-wrap items-center gap-2.5 sm:flex-nowrap sm:pt-1">
               {privateLoadedAt ? (
-                <span className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                <span className="whitespace-nowrap text-xs" style={{ color: "var(--text-secondary)" }}>
                   Updated {privateLoadedAt}
                 </span>
               ) : null}
@@ -594,7 +589,7 @@ function PlaygroundContent() {
                 size="sm"
                 onClick={() => void loadPrivateDashboard(authToken)}
                 disabled={privateLoading}
-                className="min-h-[44px] sm:min-h-0"
+                className="min-h-[44px] whitespace-nowrap sm:min-h-[36px]"
               >
                 <RefreshCw className={`h-4 w-4 ${privateLoading ? "animate-spin" : ""}`} aria-hidden="true" />
                 Refresh
@@ -604,7 +599,7 @@ function PlaygroundContent() {
                 size="sm"
                 data-testid="demo-signout-btn"
                 onClick={handleSignOut}
-                className="min-h-[44px] sm:min-h-0"
+                className="min-h-[44px] whitespace-nowrap sm:min-h-[36px]"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 Sign Out
@@ -616,7 +611,7 @@ function PlaygroundContent() {
           <div
             role="tablist"
             aria-label="Account sections"
-            className="inline-grid grid-cols-2 gap-1 rounded-2xl border p-1"
+            className="inline-grid grid-cols-2 gap-1 rounded-lg border p-1"
             style={{
               background: "var(--bg-subtle)",
               borderColor: "var(--border-hairline)",
@@ -628,11 +623,11 @@ function PlaygroundContent() {
               data-testid="private-overview-tab"
               aria-selected={accountTab === "overview"}
               onClick={() => handleSelectAccountTab("overview")}
-              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border-0 px-3.5 text-sm font-semibold whitespace-nowrap transition-colors sm:min-h-[36px]"
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border-0 px-3.5 text-sm font-semibold whitespace-nowrap transition-colors sm:min-h-[34px]"
               style={{
                 background: accountTab === "overview" ? "var(--bg-surface)" : "transparent",
                 color: accountTab === "overview" ? "var(--text-primary)" : "var(--text-secondary)",
-                boxShadow: accountTab === "overview" ? "var(--shadow-card)" : "none",
+                boxShadow: accountTab === "overview" ? "0 1px 2px rgba(15,23,42,0.08)" : "none",
               }}
             >
               <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -644,11 +639,11 @@ function PlaygroundContent() {
               data-testid="private-billing-tab"
               aria-selected={accountTab === "billing"}
               onClick={() => handleSelectAccountTab("billing")}
-              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border-0 px-3.5 text-sm font-semibold whitespace-nowrap transition-colors sm:min-h-[36px]"
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border-0 px-3.5 text-sm font-semibold whitespace-nowrap transition-colors sm:min-h-[34px]"
               style={{
                 background: accountTab === "billing" ? "var(--bg-surface)" : "transparent",
                 color: accountTab === "billing" ? "var(--text-primary)" : "var(--text-secondary)",
-                boxShadow: accountTab === "billing" ? "var(--shadow-card)" : "none",
+                boxShadow: accountTab === "billing" ? "0 1px 2px rgba(15,23,42,0.08)" : "none",
               }}
             >
               <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -659,10 +654,11 @@ function PlaygroundContent() {
           {accountTab === "overview" ? (
             <section
               aria-label="Private account overview"
-              className="grid gap-5 sm:grid-cols-3"
+              className="grid divide-y overflow-hidden rounded-xl border sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+              style={{ background: "var(--bg-surface)", borderColor: "var(--border-hairline)" }}
             >
-              <div className="rl-card">
-                <p className="m-0 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-secondary)" }}>
+              <div className="p-6" style={{ borderColor: "var(--border-hairline)" }}>
+                <p className="m-0 text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
                   Account Balance
                 </p>
                 <p
@@ -677,8 +673,8 @@ function PlaygroundContent() {
                 </p>
               </div>
 
-              <div className="rl-card">
-                <p className="m-0 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-secondary)" }}>
+              <div className="p-6" style={{ borderColor: "var(--border-hairline)" }}>
+                <p className="m-0 text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
                   Monthly Spend
                 </p>
                 <p
@@ -692,8 +688,8 @@ function PlaygroundContent() {
                 </p>
               </div>
 
-              <div className="rl-card">
-                <p className="m-0 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-secondary)" }}>
+              <div className="p-6" style={{ borderColor: "var(--border-hairline)" }}>
+                <p className="m-0 text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
                   Team Seats
                 </p>
                 <p
@@ -710,10 +706,11 @@ function PlaygroundContent() {
           ) : (
             <section
               aria-label="Billing summary"
-              className="grid gap-5 sm:grid-cols-3"
+              className="grid divide-y overflow-hidden rounded-xl border sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+              style={{ background: "var(--bg-surface)", borderColor: "var(--border-hairline)" }}
             >
-              <div className="rl-card">
-                <p className="m-0 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-secondary)" }}>
+              <div className="p-6" style={{ borderColor: "var(--border-hairline)" }}>
+                <p className="m-0 text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
                   Next Invoice
                 </p>
                 <p
@@ -724,8 +721,8 @@ function PlaygroundContent() {
                 </p>
               </div>
 
-              <div className="rl-card">
-                <p className="m-0 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-secondary)" }}>
+              <div className="p-6" style={{ borderColor: "var(--border-hairline)" }}>
+                <p className="m-0 text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
                   Payment Card
                 </p>
                 <p
@@ -736,8 +733,8 @@ function PlaygroundContent() {
                 </p>
               </div>
 
-              <div className="rl-card">
-                <p className="m-0 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text-secondary)" }}>
+              <div className="p-6" style={{ borderColor: "var(--border-hairline)" }}>
+                <p className="m-0 text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
                   Billing Email
                 </p>
                 <p
@@ -751,25 +748,24 @@ function PlaygroundContent() {
           )}
 
           <div
-            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-sm"
-            style={{
-              background: "var(--bg-subtle)",
-              borderColor: "var(--border-hairline)",
-              color: "var(--text-secondary)",
-            }}
+            className="flex flex-wrap items-center justify-between gap-3 border-t pt-5 text-sm"
+            style={{ borderColor: "var(--border-hairline)", color: "var(--text-secondary)" }}
           >
             <div className="flex min-w-0 items-center gap-2.5">
-              <ShieldCheck className="h-4 w-4 shrink-0" style={{ color: "var(--state-original)" }} aria-hidden="true" />
+              <ShieldCheck
+                className="h-4 w-4 shrink-0"
+                style={{ color: "var(--state-original)" }}
+                aria-hidden="true"
+              />
               <span>
                 Signing out leaves the login heading untouched, and signing back in brings your edits right back.
               </span>
             </div>
             <Link
               href={authMode === "redirect" ? "/playground/?auth=required" : "/playground/?auth=redirect"}
-              className="studio-link inline-flex shrink-0 items-center gap-1 text-xs font-semibold"
+              className="studio-link text-xs font-semibold"
             >
               {authMode === "redirect" ? "Try Same-URL Login" : "Try Redirect Login"}
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
         </div>

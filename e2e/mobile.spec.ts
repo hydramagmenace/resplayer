@@ -99,7 +99,7 @@ test.describe("Mobile PWA & Assets", () => {
     // /mobile/ hub
     const mobileRes = await request.get(`${STUDIO_URL}/mobile/`);
     expect(mobileRes.status()).toBe(200);
-    expect(await mobileRes.text()).toContain("Start editing in seconds on any device.");
+    expect(await mobileRes.text()).toContain("Edit pages right from your phone.");
 
     // Userscript
     const userJsRes = await request.get(`${STUDIO_URL}/mobile/resplayer.user.js`);
@@ -179,7 +179,7 @@ for (const device of [
       await bottomNav.getByRole("link", { name: "Get App" }).tap();
       await page.waitForURL(/\/mobile\/$/);
       await expect(
-        page.getByRole("heading", { name: /Start editing in seconds on any device/i })
+        page.getByRole("heading", { name: /Edit pages right from your phone/i })
       ).toBeVisible();
 
       await bottomNav.getByRole("link", { name: "Settings" }).tap();
@@ -433,9 +433,9 @@ test.describe("Mobile /mobile/ Hub & WCAG 2.1 AA Accessibility (390x844)", () =>
 
     // Primary zero-install hero card
     await expect(
-      page.getByRole("heading", { name: /Start Editing Right Now — No Install Needed/i })
+      page.getByRole("heading", { name: /Edit pages right from your phone/i })
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: /Open Any Website Now/i })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: /Open live editor/i }).first()).toHaveAttribute(
       "href",
       /\/open\/$/
     );

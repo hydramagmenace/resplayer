@@ -1,39 +1,40 @@
-/* RespLayer Design System Tokens & Core Component Styles (Section 8) */
+/* RespLayer Design System Tokens & Core Component Styles (Swiss Cobalt & Architectural Daylight) */
 
 :root,
 :host {
-  /* Light Mode (Default — Warm Alabaster & Electric Indigo) */
-  --bg-canvas: #FAF9F7;
+  /* Light Mode (Default — Architectural Daylight & Swiss Cobalt) */
+  --bg-canvas: #F6F7F9;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F3F2EE;
-  --border-hairline: #E6E4DD;
-  --text-primary: #18181B;
-  --text-secondary: #52525B;
-  --text-muted: #71717A;
-  --brand-primary: #4F46E5;
-  --brand-primary-hover: #4338CA;
-  --brand-glow: rgba(79, 70, 229, 0.14);
-  --state-edited: #D97706;
+  --bg-subtle: #ECEEF2;
+  --border-hairline: #DFE3EA;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --brand-primary: #0B57D0;
+  --brand-primary-hover: #0842A0;
+  --brand-glow: rgba(11, 87, 208, 0.10);
+  --text-brand-link: #0842A0;
+  --state-edited: #B45309;
   --state-edited-bg: #FEF3C7;
   --state-edited-text: #92400E;
-  --state-original: #059669;
-  --state-original-bg: #D1FAE5;
+  --state-original: #047857;
+  --state-original-bg: #DCFCE7;
   --state-original-text: #065F46;
-  --state-danger: #E11D48;
-  --state-danger-hover: #BE123C;
+  --state-danger: #BE123C;
+  --state-danger-hover: #9F1239;
   --state-danger-bg: #FFE4E6;
   --state-danger-text: #9F1239;
 
-  /* Soft Dark Reference Tokens */
-  --bg-canvas-dark: #0F1117;
-  --bg-surface-dark: #171923;
-  --border-hairline-dark: rgba(255, 255, 255, 0.08);
-  --text-primary-dark: #F4F4F5;
-  --text-secondary-dark: #A1A1AA;
-  --brand-primary-dark: #6366F1;
+  /* Midnight Obsidian Reference Tokens */
+  --bg-canvas-dark: #0B0E14;
+  --bg-surface-dark: #121722;
+  --border-hairline-dark: rgba(226, 232, 240, 0.10);
+  --text-primary-dark: #F1F5F9;
+  --text-secondary-dark: #94A3B8;
+  --brand-primary-dark: #3B82F6;
 
   /* Typography */
-  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
@@ -61,32 +62,33 @@
   --space-12: 48px;
   --space-16: 64px;
 
-  /* Tactile Radii */
+  /* Architectural Radii */
   --radius-pill: 9999px;
-  --radius-card: 16px;
+  --radius-card: 12px;
   --radius-control: 10px;
-  --radius-badge: 8px;
+  --radius-badge: 6px;
 
-  /* Motion */
+  /* Motion & Minimal Hairline Depth */
   --ease-press: cubic-bezier(0.2, 0, 0, 1);
   --ease-popover-in: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-popover-out: cubic-bezier(0.4, 0, 1, 1);
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.08);
-  --shadow-popover: 0 16px 40px -12px rgba(15, 23, 42, 0.18), 0 4px 10px -2px rgba(15, 23, 42, 0.08);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-popover: 0 12px 32px -8px rgba(15, 23, 42, 0.14), 0 2px 6px -1px rgba(15, 23, 42, 0.06);
 }
 
-/* Soft Dark Mode */
+/* Dark Mode — Midnight Obsidian & Clear Cobalt */
 [data-theme="dark"] {
-  --bg-canvas: #0F1117;
-  --bg-surface: #171923;
-  --bg-subtle: #202331;
-  --border-hairline: rgba(255, 255, 255, 0.08);
-  --text-primary: #F4F4F5;
-  --text-secondary: #A1A1AA;
-  --text-muted: #A1A1AA;
-  --brand-primary: #6366F1;
-  --brand-primary-hover: #818CF8;
-  --brand-glow: rgba(99, 102, 241, 0.24);
+  --bg-canvas: #0B0E14;
+  --bg-surface: #121722;
+  --bg-subtle: #1A2130;
+  --border-hairline: rgba(226, 232, 240, 0.10);
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --brand-primary: #3B82F6;
+  --brand-primary-hover: #60A5FA;
+  --brand-glow: rgba(59, 130, 246, 0.18);
+  --text-brand-link: #93C5FD;
   --state-edited: #F59E0B;
   --state-edited-bg: rgba(217, 119, 6, 0.18);
   --state-edited-text: #FCD34D;
@@ -97,29 +99,29 @@
   --state-danger-hover: #FB7185;
   --state-danger-bg: rgba(225, 29, 72, 0.18);
   --state-danger-text: #FDA4AF;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px -12px rgba(0, 0, 0, 0.5);
-  --shadow-popover: 0 18px 44px -10px rgba(0, 0, 0, 0.58), 0 4px 10px -2px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-popover: 0 16px 36px -8px rgba(0, 0, 0, 0.56), 0 2px 6px -1px rgba(0, 0, 0, 0.32);
 }
 
-/* Floating Glassmorphism Formula (Arc / Apple Inspired HUD) */
+/* Floating Glassmorphism Formula (Apple-Grade Frosted HUD) */
 .resplayer-glass-pill {
-  background: rgba(255, 255, 255, 0.84);
+  background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(18px) saturate(180%);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid rgba(24, 24, 27, 0.08);
+  border: 1px solid rgba(15, 23, 42, 0.09);
   box-shadow:
     0 12px 32px -8px rgba(15, 23, 42, 0.14),
     0 2px 6px -1px rgba(15, 23, 42, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
   border-radius: 9999px;
 }
 
 [data-theme="dark"] .resplayer-glass-pill {
-  background: rgba(23, 25, 35, 0.82);
-  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(18, 23, 34, 0.84);
+  border-color: rgba(226, 232, 240, 0.12);
   box-shadow:
-    0 14px 36px -8px rgba(0, 0, 0, 0.52),
-    0 2px 6px -1px rgba(0, 0, 0, 0.3),
+    0 14px 36px -8px rgba(0, 0, 0, 0.54),
+    0 2px 6px -1px rgba(0, 0, 0, 0.32),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
@@ -175,13 +177,13 @@
 }
 
 [data-theme="dark"] .rl-btn--primary {
-  background: #4F46E5;
-  border-color: rgba(129, 140, 248, 0.45);
+  background: #1D4ED8;
+  border-color: rgba(147, 197, 253, 0.28);
   color: #FFFFFF;
 }
 
 [data-theme="dark"] .rl-btn--primary:hover:not(:disabled) {
-  background: #4338CA;
+  background: #1E40AF;
 }
 
 .rl-btn--secondary {
@@ -213,6 +215,16 @@
   background: var(--state-danger-hover);
 }
 
+[data-theme="dark"] .rl-btn--danger {
+  background: #BE123C;
+  border-color: rgba(253, 164, 175, 0.24);
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .rl-btn--danger:hover:not(:disabled) {
+  background: #9F1239;
+}
+
 .rl-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
@@ -227,8 +239,12 @@
 }
 
 .rl-card--interactive:hover {
-  border-color: rgba(79, 70, 229, 0.35);
-  box-shadow: 0 0 0 3px var(--brand-glow), var(--shadow-card);
+  border-color: rgba(11, 87, 208, 0.32);
+  box-shadow: 0 0 0 2px var(--brand-glow), var(--shadow-card);
+}
+
+[data-theme="dark"] .rl-card--interactive:hover {
+  border-color: rgba(59, 130, 246, 0.40);
 }
 
 .rl-badge {
@@ -252,8 +268,8 @@
 }
 
 .rl-badge__dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: var(--radius-pill);
   flex-shrink: 0;
 }
@@ -277,12 +293,13 @@
 }
 
 .rl-badge--brand {
-  background: var(--brand-glow);
-  color: #3730A3;
+  background: rgba(11, 87, 208, 0.10);
+  color: #0842A0;
 }
 
 [data-theme="dark"] .rl-badge--brand {
-  color: #C7D2FE;
+  background: rgba(59, 130, 246, 0.18);
+  color: #BFDBFE;
 }
 
 .rl-badge--brand .rl-badge__dot {
@@ -295,7 +312,7 @@
 }
 
 .rl-badge--neutral .rl-badge__dot {
-  background: var(--text-muted);
+  background: var(--text-secondary);
 }
 
 .rl-badge--danger {
@@ -311,7 +328,7 @@
   display: inline-grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;
-  padding: 4px;
+  padding: 3px;
   border-radius: var(--radius-pill);
   background: var(--bg-subtle);
   border: 1px solid var(--border-hairline);
@@ -358,7 +375,13 @@
   z-index: -1;
   border-radius: var(--radius-pill);
   background: var(--bg-surface);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="dark"] .rl-mode-switch__thumb {
+  border-color: rgba(226, 232, 240, 0.14);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .rl-toggle {
@@ -376,7 +399,7 @@
   width: 44px;
   height: 24px;
   border-radius: var(--radius-pill);
-  background: var(--border-hairline);
+  background: #CBD5E1;
   border: none;
   padding: 2px;
   cursor: pointer;
@@ -386,7 +409,15 @@
   transition: background-color 160ms var(--ease-press);
 }
 
+[data-theme="dark"] .rl-toggle__track {
+  background: #334155;
+}
+
 .rl-toggle__track--checked {
+  background: var(--brand-primary);
+}
+
+[data-theme="dark"] .rl-toggle__track--checked {
   background: var(--brand-primary);
 }
 
@@ -405,7 +436,7 @@
   height: 20px;
   border-radius: var(--radius-pill);
   background: #FFFFFF;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.22);
 }
 
 .rl-chip {
@@ -413,7 +444,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2);
-  padding: 6px 10px;
+  padding: 5px 10px;
   border-radius: var(--radius-badge);
   background: var(--bg-subtle);
   border: 1px solid var(--border-hairline);
@@ -430,7 +461,7 @@
 }
 
 .rl-chip__arrow {
-  color: var(--text-muted);
+  color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
 }
@@ -440,7 +471,7 @@
   background: var(--state-edited-bg);
   font-weight: 600;
   padding: 2px 6px;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 
 .rl-toast {
@@ -463,9 +494,21 @@
 }
 
 [data-theme="dark"] .rl-toast {
-  background: #272A3A;
-  color: #F4F4F5;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #1A2130;
+  color: #F1F5F9;
+  border: 1px solid rgba(226, 232, 240, 0.14);
+}
+
+.rl-toast__check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: #047857;
+  color: #FFFFFF;
+  flex-shrink: 0;
 }
 
 .rl-toast__action {
@@ -487,7 +530,7 @@
   background: transparent;
   border: none;
   color: inherit;
-  opacity: 0.78;
+  opacity: 0.82;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -517,7 +560,7 @@
   height: 48px;
   border-radius: var(--radius-pill);
   background: var(--brand-glow);
-  color: var(--brand-primary);
+  color: var(--text-brand-link);
   display: flex;
   align-items: center;
   justify-content: center;

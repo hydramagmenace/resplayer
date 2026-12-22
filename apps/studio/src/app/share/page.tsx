@@ -140,18 +140,18 @@ function SharePageContent() {
 
   return (
     <div className="space-y-8">
-      <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-medium studio-link">
+      <Link href="/" className="studio-link inline-flex items-center gap-1.5 text-sm font-medium">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back to Home
       </Link>
 
-      <section className="rl-card space-y-5">
+      <section className="space-y-5 border-b pb-6" style={{ borderColor: "var(--border-hairline)" }}>
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
-          <div>
-            <div className="mb-2 flex flex-wrap items-center gap-2">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
               <StatusBadge tone="brand" dot={false}>
                 <Share2 className="h-3 w-3" aria-hidden="true" />
-                Shared Copy · Read-Only Preview
+                Shared read-only preview
               </StatusBadge>
               <StatusBadge tone="neutral">
                 {source === "cloud" ? "Hosted Link" : "Portable Link"}
@@ -159,12 +159,12 @@ function SharePageContent() {
             </div>
             <h1
               className="m-0 text-2xl font-bold tracking-tight sm:text-3xl"
-              style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.02em" }}
+              style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.025em" }}
             >
               {snapshot.title}
             </h1>
-            <p className="m-0 mt-1.5 text-sm" style={{ color: "var(--text-secondary)" }}>
-              {snapshot.originLabel || (snapshot.origin ? extractOriginHostname(snapshot.origin) : "Website")} ·{" "}
+            <p className="m-0 text-sm" style={{ color: "var(--text-secondary)" }}>
+              {snapshot.originLabel || (snapshot.origin ? extractOriginHostname(snapshot.origin) : "Website")},{" "}
               {snapshot.frozenRules.length} {snapshot.frozenRules.length === 1 ? "edit" : "edits"} included
             </p>
           </div>
@@ -176,7 +176,7 @@ function SharePageContent() {
         </div>
 
         <div
-          className="flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs"
+          className="flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-xs"
           style={{ background: "var(--state-original-bg)", color: "var(--state-original-text)" }}
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -192,14 +192,14 @@ function SharePageContent() {
           className="m-0 text-lg font-bold tracking-tight"
           style={{ fontFamily: "var(--font-display)" }}
         >
-          What&apos;s inside this Saved View
+          Included edits
         </h2>
 
-        <div className="space-y-3">
+        <div className="studio-ledger">
           {snapshot.frozenRules.map((rule) => (
-            <div key={rule.id} className="rl-card flex flex-col gap-2.5">
+            <div key={rule.id} className="flex flex-col gap-2.5 px-5 py-4 sm:px-6">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="m-0 text-base font-semibold" style={{ fontFamily: "var(--font-display)" }}>
+                <h3 className="m-0 text-[15px] font-semibold" style={{ fontFamily: "var(--font-display)" }}>
                   {rule.name}
                 </h3>
                 {rule.mode === "FULL_REPLACE" ? (

@@ -3,7 +3,6 @@
 import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { motion } from "framer-motion";
 import {
   ArrowLeft,
   Check,
@@ -16,7 +15,6 @@ import {
   Plus,
   RotateCcw,
   Share2,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import {
@@ -26,8 +24,6 @@ import {
   ModeSwitch,
   StatusBadge,
   ToggleSwitch,
-  cardGridVariants,
-  cardItemVariants,
 } from "@resplayer/ui";
 import { AdvancedRulePanel } from "@/components/AdvancedRulePanel";
 import { Modal, SlideOverDrawer } from "@/components/Modal";
@@ -187,7 +183,7 @@ function SitePageContent() {
   };
 
   const openShareModal = () => {
-    setShareTitle(`${origin.label} — ${activeSession.name}`);
+    setShareTitle(`${origin.label}: ${activeSession.name}`);
     setShareUrl("");
     setShareCopied(false);
     setShareNote(null);
@@ -227,7 +223,7 @@ function SitePageContent() {
     });
     setShareUrl(`${originUrl}${basePath}/share/#data=${encoded}`);
     setShareNote(
-      "Portable copy link created! No sign-up needed—sensitive details are automatically stripped before sharing."
+      "Portable copy link created with no sign-up needed. Sensitive details are automatically stripped before sharing."
     );
   };
 
@@ -246,10 +242,7 @@ function SitePageContent() {
     <div className="space-y-8">
       {/* Breadcrumb */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-medium studio-link"
-        >
+        <Link href="/" className="studio-link inline-flex items-center gap-1.5 text-sm font-medium">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Home
         </Link>
@@ -269,22 +262,22 @@ function SitePageContent() {
         ) : null}
       </div>
 
-      {/* Header Card */}
-      <section className="rl-card space-y-5">
+      {/* Site Header */}
+      <section className="space-y-5 border-b pb-6" style={{ borderColor: "var(--border-hairline)" }}>
         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
           <div className="flex items-center gap-4">
             <span
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-white"
-              style={{ background: origin.accentColor || "#4F46E5" }}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white"
+              style={{ background: origin.accentColor || "#0B57D0" }}
               aria-hidden="true"
             >
               {getMonogram(origin.label)}
             </span>
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1
-                  className="m-0 text-2xl font-bold tracking-tight"
-                  style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.02em" }}
+                  className="m-0 text-2xl font-bold tracking-tight sm:text-[28px]"
+                  style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.025em" }}
                 >
                   {origin.label}
                 </h1>
@@ -300,12 +293,12 @@ function SitePageContent() {
                 )}
               </div>
               <p className="m-0 mt-1 text-sm" style={{ color: "var(--text-secondary)" }}>
-                {extractOriginHostname(origin.origin)} · Edits stay in your browser and never change the real site
+                {extractOriginHostname(origin.origin)}. Edits stay in your browser and never change the real site.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 lg:shrink-0">
             <ModeSwitch
               value={isOriginal ? "original" : "edited"}
               onChange={(next) => setSessionBypass(origin.id, activeSession.id, next === "original")}
@@ -321,7 +314,7 @@ function SitePageContent() {
                 style={{ textDecoration: "none" }}
               >
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                Open Live Demo ↗
+                Open Live Demo
               </Link>
             ) : isSafeExternalOrigin ? (
               <a
@@ -332,7 +325,7 @@ function SitePageContent() {
                 style={{ textDecoration: "none" }}
               >
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                Open Site Directly ↗
+                Open Site Directly
               </a>
             ) : null}
             <Button variant="secondary" size="sm" onClick={openShareModal}>
@@ -343,13 +336,10 @@ function SitePageContent() {
         </div>
 
         {/* Saved View Selector */}
-        <div
-          className="flex flex-col justify-between gap-3 border-t pt-4 sm:flex-row sm:items-center"
-          style={{ borderColor: "var(--border-hairline)" }}
-        >
+        <div className="flex flex-col justify-between gap-3 pt-1 sm:flex-row sm:items-center">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold"
               style={{ color: "var(--text-secondary)" }}
             >
               <Layers className="h-3.5 w-3.5" aria-hidden="true" />
@@ -367,10 +357,10 @@ function SitePageContent() {
                       `/site/?origin=${encodeURIComponent(origin.origin)}&view=${encodeURIComponent(session.id)}`
                     );
                   }}
-                  className="cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors"
+                  className="cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
                   style={{
-                    background: selected ? "#4F46E5" : "var(--bg-subtle)",
-                    borderColor: selected ? "transparent" : "var(--border-hairline)",
+                    background: selected ? "var(--btn-solid)" : "var(--bg-surface)",
+                    borderColor: selected ? "var(--btn-solid)" : "var(--border-hairline)",
                     color: selected ? "#FFFFFF" : "var(--text-primary)",
                   }}
                 >
@@ -381,7 +371,7 @@ function SitePageContent() {
             <button
               type="button"
               onClick={() => setNewViewOpen(true)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-dashed px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
               style={{ borderColor: "var(--border-strong)", color: "var(--text-brand-link)", background: "transparent" }}
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -396,7 +386,7 @@ function SitePageContent() {
         </div>
       </section>
 
-      {/* Edits List */}
+      {/* Edits Ledger */}
       <section aria-labelledby="edits-heading" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -420,9 +410,9 @@ function SitePageContent() {
 
         {activeSession.rules.length === 0 ? (
           <EmptyState
-            icon={<Sparkles className="h-5 w-5" />}
+            icon={<Layers className="h-5 w-5" />}
             title="No edits in this Saved View yet"
-            description="Add a simple Before → After edit here, or use the browser helper to click directly on the website."
+            description="Add a simple before and after edit here, or use the browser helper to click directly on the website."
             action={
               <Button variant="primary" size="sm" onClick={openCreateEdit}>
                 <Plus className="h-4 w-4" />
@@ -431,28 +421,21 @@ function SitePageContent() {
             }
           />
         ) : (
-          <motion.div
-            variants={cardGridVariants}
-            initial="hidden"
-            animate="visible"
-            className="space-y-3"
-          >
-            {activeSession.rules.map((rule, idx) => {
+          <div className="studio-ledger">
+            {activeSession.rules.map((rule) => {
               const isLocked = rule.mode === "FULL_REPLACE";
               const revisionCount = rule.revisions?.length ?? 0;
 
               return (
-                <motion.div
+                <div
                   key={rule.id}
-                  variants={cardItemVariants}
-                  custom={idx}
-                  className="rl-card flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6"
                   style={{ opacity: rule.enabled ? 1 : 0.72 }}
                 >
                   <div className="min-w-0 space-y-2.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3
-                        className="m-0 text-base font-semibold"
+                        className="m-0 text-[15px] font-semibold"
                         style={{ fontFamily: "var(--font-display)" }}
                       >
                         {rule.name}
@@ -471,12 +454,16 @@ function SitePageContent() {
                       after={rule.editedPreview || "Custom value"}
                     />
 
-                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs" style={{ color: "var(--text-secondary)" }}>
+                    <label
+                      className="inline-flex cursor-pointer items-center gap-2 text-xs"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
                       <input
                         type="checkbox"
                         checked={isLocked}
                         onChange={(e) => toggleRuleLock(origin.id, activeSession.id, rule.id, e.target.checked)}
-                        className="h-3.5 w-3.5 accent-[#4F46E5]"
+                        className="h-3.5 w-3.5"
+                        style={{ accentColor: "var(--brand-primary)" }}
                       />
                       <span>Keep even if this website updates</span>
                     </label>
@@ -510,10 +497,10 @@ function SitePageContent() {
                       <Trash2 className="h-3.5 w-3.5" style={{ color: "var(--state-danger)" }} aria-hidden="true" />
                     </Button>
                   </div>
-                </motion.div>
+                </div>
               );
             })}
-          </motion.div>
+          </div>
         )}
       </section>
 
@@ -537,7 +524,7 @@ function SitePageContent() {
         <form onSubmit={handleSaveEdit} className="space-y-4">
           <div>
             <label htmlFor="edit-name" className="studio-label">
-              Short Description
+              Short description
             </label>
             <input
               id="edit-name"
@@ -552,7 +539,7 @@ function SitePageContent() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="edit-before" className="studio-label">
-                Original Text
+                Original text
               </label>
               <input
                 id="edit-before"
@@ -565,7 +552,7 @@ function SitePageContent() {
             </div>
             <div>
               <label htmlFor="edit-after" className="studio-label">
-                Show This Instead
+                Show this instead
               </label>
               <input
                 id="edit-after"
@@ -583,7 +570,8 @@ function SitePageContent() {
               type="checkbox"
               checked={ruleLocked}
               onChange={(e) => setRuleLocked(e.target.checked)}
-              className="h-4 w-4 accent-[#4F46E5]"
+              className="h-4 w-4"
+              style={{ accentColor: "var(--brand-primary)" }}
             />
             <span>Keep even if this website updates</span>
           </label>
@@ -604,12 +592,12 @@ function SitePageContent() {
         open={newViewOpen}
         onClose={() => setNewViewOpen(false)}
         title="Create a Saved View"
-        description={`Keep a separate set of edits for ${origin.label} (for example, "Client Presentation" or "Clean Screenshot").`}
+        description={`Keep a separate set of edits for ${origin.label}, such as "Client Presentation" or "Clean Screenshot".`}
       >
         <form onSubmit={handleCreateView} className="space-y-4">
           <div>
             <label htmlFor="new-view-name" className="studio-label">
-              Saved View Name
+              Saved View name
             </label>
             <input
               id="new-view-name"
@@ -653,7 +641,7 @@ function SitePageContent() {
         description={historyRule ? `Earlier versions of "${historyRule.name}"` : undefined}
       >
         {historyRule && (historyRule.revisions?.length ?? 0) > 0 ? (
-          <div className="space-y-3">
+          <div className="studio-ledger">
             {[...(historyRule.revisions ?? [])]
               .sort((a, b) => b.versionNumber - a.versionNumber)
               .map((rev, idx) => {
@@ -661,15 +649,14 @@ function SitePageContent() {
                 return (
                   <div
                     key={rev.id}
-                    className="rounded-xl border p-4 space-y-2.5"
+                    className="space-y-2.5 p-4"
                     style={{
                       background: isLatest ? "var(--bg-subtle)" : "var(--bg-surface)",
-                      borderColor: "var(--border-hairline)",
                     }}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold">
-                        Version {rev.versionNumber} {isLatest ? "· Current" : ""}
+                        Version {rev.versionNumber} {isLatest ? "(Current)" : ""}
                       </span>
                       <span className="text-xs" style={{ color: "var(--text-secondary)" }}>
                         {new Date(rev.createdAt).toLocaleString()}
@@ -722,7 +709,7 @@ function SitePageContent() {
         <div className="space-y-4">
           <div>
             <label htmlFor="share-title" className="studio-label">
-              Copy Title
+              Copy title
             </label>
             <input
               id="share-title"
@@ -770,7 +757,7 @@ function SitePageContent() {
               </div>
               {shareNote ? (
                 <p
-                  className="m-0 rounded-xl px-3 py-2 text-xs"
+                  className="m-0 rounded-lg px-3 py-2 text-xs"
                   style={{ background: "var(--state-original-bg)", color: "var(--state-original-text)" }}
                 >
                   {shareNote}

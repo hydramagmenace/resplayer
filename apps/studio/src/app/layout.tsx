@@ -10,15 +10,15 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAF9F7" },
-    { media: "(prefers-color-scheme: dark)", color: "#0F1117" },
+    { media: "(prefers-color-scheme: light)", color: "#F6F7F9" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0E14" },
   ],
 };
 
 export const metadata: Metadata = {
-  title: "RespLayer Studio — Edit Any Website in Your Browser",
+  title: "RespLayer Studio: Edit any webpage in your browser",
   description:
-    "Point, click, and save friendly browser-local edits to any live website. Zero server changes, instant undo, and one switch to view the original site.",
+    "Point, click, and save local edits to any live webpage. Zero server changes, instant undo, and one switch to view the original site.",
   manifest: `${BASE_PATH}/manifest.webmanifest`,
   appleWebApp: {
     capable: true,
@@ -57,7 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
         />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

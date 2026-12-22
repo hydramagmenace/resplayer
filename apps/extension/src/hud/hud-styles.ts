@@ -1,38 +1,41 @@
 /**
- * Scoped Shadow DOM styles implementing Section 8 design system tokens:
- * Warm Alabaster light default + Soft Dark theme + Arc/Apple Glass Pill +
- * Linear-inspired crisp GPU-only motion + prefers-reduced-motion compliance.
+ * Scoped Shadow DOM styles implementing Swiss Cobalt & Architectural Daylight tokens:
+ * Architectural Daylight light default + Midnight Obsidian dark theme + frosted glass pill +
+ * crisp GPU-only motion + prefers-reduced-motion compliance.
  */
 export const HUD_SHADOW_CSS = `
 :host {
   all: initial;
-  --bg-canvas: #FAF9F7;
+  --bg-canvas: #F6F7F9;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F3F2EE;
-  --border-hairline: #E6E4DD;
-  --text-primary: #18181B;
-  --text-secondary: #52525B;
-  --text-muted: #71717A;
-  --brand-primary: #4F46E5;
-  --brand-primary-hover: #4338CA;
-  --brand-glow: rgba(79, 70, 229, 0.16);
-  --state-edited: #D97706;
+  --bg-subtle: #ECEEF2;
+  --border-hairline: #DFE3EA;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #526073;
+  --brand-primary: #0B57D0;
+  --brand-primary-hover: #0842A0;
+  --brand-btn: #0B57D0;
+  --brand-btn-hover: #0842A0;
+  --brand-glow: rgba(11, 87, 208, 0.14);
+  --text-brand-link: #0842A0;
+  --state-edited: #B45309;
   --state-edited-bg: #FEF3C7;
   --state-edited-text: #92400E;
-  --state-original: #059669;
-  --state-original-bg: #D1FAE5;
+  --state-original: #047857;
+  --state-original-bg: #DCFCE7;
   --state-original-text: #065F46;
-  --state-danger: #E11D48;
-  --state-danger-text: #BE123C;
-  --state-danger-bg: #FFF1F2;
-  --brand-tint-bg: #EEF2FF;
-  --brand-tint-text: #3730A3;
-  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --state-danger: #BE123C;
+  --state-danger-text: #9F1239;
+  --state-danger-bg: #FFE4E6;
+  --brand-tint-bg: rgba(11, 87, 208, 0.10);
+  --brand-tint-text: #0842A0;
+  --font-display: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --ease-press: cubic-bezier(0.2, 0, 0, 1);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --shadow-popover: 0 18px 42px -12px rgba(15, 23, 42, 0.22), 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+  --shadow-popover: 0 18px 42px -12px rgba(15, 23, 42, 0.20), 0 4px 12px -2px rgba(15, 23, 42, 0.08);
   font-family: var(--font-sans);
   font-size: 14px;
   color: var(--text-primary);
@@ -40,26 +43,30 @@ export const HUD_SHADOW_CSS = `
 }
 
 :host([data-theme="dark"]) {
-  --bg-canvas: #0F1117;
-  --bg-surface: #171923;
-  --bg-subtle: #202331;
-  --border-hairline: rgba(255, 255, 255, 0.1);
-  --text-primary: #F4F4F5;
-  --text-secondary: #A1A1AA;
-  --text-muted: #A1A1AA;
-  --brand-primary: #6366F1;
-  --brand-primary-hover: #818CF8;
-  --brand-glow: rgba(99, 102, 241, 0.26);
+  --bg-canvas: #0B0E14;
+  --bg-surface: #121722;
+  --bg-subtle: #1A2130;
+  --border-hairline: rgba(226, 232, 240, 0.10);
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #94A3B8;
+  --brand-primary: #3B82F6;
+  --brand-primary-hover: #60A5FA;
+  --brand-btn: #1D4ED8;
+  --brand-btn-hover: #1E40AF;
+  --brand-glow: rgba(59, 130, 246, 0.22);
+  --text-brand-link: #93C5FD;
   --state-edited: #F59E0B;
-  --state-edited-bg: rgba(217, 119, 6, 0.22);
+  --state-edited-bg: rgba(217, 119, 6, 0.18);
   --state-edited-text: #FCD34D;
   --state-original: #10B981;
-  --state-original-bg: rgba(5, 150, 105, 0.22);
+  --state-original-bg: rgba(5, 150, 105, 0.18);
   --state-original-text: #6EE7B7;
+  --state-danger: #F43F5E;
   --state-danger-text: #FDA4AF;
   --state-danger-bg: rgba(225, 29, 72, 0.18);
-  --brand-tint-bg: rgba(99, 102, 241, 0.22);
-  --brand-tint-text: #C7D2FE;
+  --brand-tint-bg: rgba(59, 130, 246, 0.18);
+  --brand-tint-text: #BFDBFE;
   --shadow-popover: 0 20px 46px -10px rgba(0, 0, 0, 0.62), 0 4px 12px -2px rgba(0, 0, 0, 0.35);
 }
 
@@ -81,11 +88,11 @@ export const HUD_SHADOW_CSS = `
   bottom: 20px;
   pointer-events: auto;
   background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(18px) saturate(180%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid rgba(24, 24, 27, 0.09);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(15, 23, 42, 0.09);
   box-shadow:
-    0 12px 32px -8px rgba(15, 23, 42, 0.16),
+    0 12px 32px -8px rgba(15, 23, 42, 0.14),
     0 2px 6px -1px rgba(15, 23, 42, 0.06),
     inset 0 1px 0 rgba(255, 255, 255, 0.92);
   border-radius: 9999px;
@@ -100,12 +107,12 @@ export const HUD_SHADOW_CSS = `
 }
 
 :host([data-theme="dark"]) .resplayer-glass-pill {
-  background: rgba(23, 25, 35, 0.84);
-  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(18, 23, 34, 0.84);
+  border-color: rgba(226, 232, 240, 0.12);
   box-shadow:
     0 14px 36px -8px rgba(0, 0, 0, 0.54),
-    0 2px 6px -1px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    0 2px 6px -1px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .resplayer-glass-pill--expanded {
@@ -139,7 +146,11 @@ export const HUD_SHADOW_CSS = `
 }
 
 .pill-trigger:hover {
-  background: rgba(79, 70, 229, 0.06);
+  background: rgba(11, 87, 208, 0.08);
+}
+
+:host([data-theme="dark"]) .pill-trigger:hover {
+  background: rgba(59, 130, 246, 0.14);
 }
 
 .status-dot {
@@ -191,12 +202,12 @@ export const HUD_SHADOW_CSS = `
 }
 
 .pill-btn--primary {
-  background: #4F46E5;
+  background: var(--brand-btn);
   color: #FFFFFF;
 }
 
 .pill-btn--primary:hover {
-  background: #4338CA;
+  background: var(--brand-btn-hover);
 }
 
 .pill-btn--active-edit {
@@ -324,7 +335,7 @@ export const HUD_SHADOW_CSS = `
   gap: 10px;
   padding: 8px 14px;
   border-radius: 9999px;
-  background: #4F46E5;
+  background: var(--brand-btn);
   color: #FFFFFF;
   font-size: 13px;
   font-weight: 600;
@@ -358,7 +369,7 @@ export const HUD_SHADOW_CSS = `
   position: fixed;
   pointer-events: none;
   border: 2px solid var(--brand-primary);
-  background: rgba(79, 70, 229, 0.08);
+  background: rgba(11, 87, 208, 0.08);
   box-shadow: 0 0 0 4px var(--brand-glow);
   border-radius: 8px;
   transition: transform 120ms ease-out, width 120ms ease-out, height 120ms ease-out, opacity 120ms ease-out;
@@ -374,7 +385,7 @@ export const HUD_SHADOW_CSS = `
   position: absolute;
   top: -22px;
   left: 0;
-  background: #4F46E5;
+  background: var(--brand-btn);
   color: #FFFFFF;
   font-size: 11px;
   font-weight: 600;
@@ -511,7 +522,7 @@ export const HUD_SHADOW_CSS = `
 
 .popover-save {
   border: none;
-  background: #4F46E5;
+  background: var(--brand-btn);
   color: #FFFFFF;
   font-family: var(--font-sans);
   font-size: 13px;
@@ -523,7 +534,7 @@ export const HUD_SHADOW_CSS = `
 }
 
 .popover-save:hover {
-  background: #4338CA;
+  background: var(--brand-btn-hover);
 }
 
 .popover-save:active {
@@ -542,7 +553,7 @@ export const HUD_SHADOW_CSS = `
   gap: 10px;
   padding: 10px 16px;
   border-radius: 9999px;
-  background: #18181B;
+  background: #0F172A;
   color: #FFFFFF;
   font-size: 13px;
   font-weight: 500;
@@ -551,8 +562,9 @@ export const HUD_SHADOW_CSS = `
 }
 
 :host([data-theme="dark"]) .toast {
-  background: #272A3A;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #1A2130;
+  color: #F1F5F9;
+  border: 1px solid rgba(226, 232, 240, 0.14);
 }
 
 @keyframes rl-toast-in {
@@ -615,7 +627,11 @@ export const HUD_SHADOW_CSS = `
 .pill-btn--edits[aria-expanded="true"] {
   background: var(--brand-tint-bg);
   color: var(--brand-tint-text);
-  border-color: rgba(79, 70, 229, 0.3);
+  border-color: rgba(11, 87, 208, 0.28);
+}
+
+:host([data-theme="dark"]) .pill-btn--edits[aria-expanded="true"] {
+  border-color: rgba(59, 130, 246, 0.36);
 }
 
 .pill-edits-count {
@@ -823,13 +839,14 @@ export const HUD_SHADOW_CSS = `
 }
 
 .drawer-btn--primary {
-  background: #4F46E5;
+  background: var(--brand-btn);
   color: #FFFFFF;
-  border-color: #4F46E5;
+  border-color: var(--brand-btn);
 }
 
 .drawer-btn--primary:hover {
-  background: #4338CA;
+  background: var(--brand-btn-hover);
+  border-color: var(--brand-btn-hover);
 }
 
 .drawer-new-view-form {
@@ -1053,13 +1070,13 @@ export const HUD_SHADOW_CSS = `
   width: 36px;
   height: 20px;
   border-radius: 9999px;
-  background: #71717A;
+  background: #64748B;
   transition: background-color 150ms var(--ease-out-expo);
   flex-shrink: 0;
 }
 
 .switch-track--on {
-  background: #4F46E5;
+  background: var(--brand-btn);
 }
 
 .switch-thumb {

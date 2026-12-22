@@ -20,7 +20,7 @@ test.describe("Static Studio E2E against live API", () => {
 
     await page.goto(`${STUDIO_URL}/`, { waitUntil: "networkidle" });
     await expect(
-      page.getByRole("heading", { name: /Edit any website on your phone or computer/i })
+      page.getByRole("heading", { name: /Edit any webpage right in your browser/i })
     ).toBeVisible();
     await expect(page.getByRole("heading", { name: "My Edited Websites" })).toBeVisible();
     await expect(page.getByText("ShopExample").first()).toBeVisible();
@@ -246,7 +246,7 @@ test.describe("Static Studio E2E against live API", () => {
       const sharePage = await freshContext.newPage();
       await sharePage.goto(shareUrl, { waitUntil: "networkidle" });
 
-      await expect(sharePage.getByText(/Shared Copy · Read-Only Preview/i)).toBeVisible();
+      await expect(sharePage.getByText(/Shared read-only preview/i)).toBeVisible();
       await expect(sharePage.getByText("Hosted Link")).toBeVisible();
       await expect(sharePage.getByText("Discounted Revenue")).toBeVisible();
       await expect(sharePage.getByText("$149.00")).toBeVisible();

@@ -2,6 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 
+// Swiss Cobalt (#0B57D0) brand palette
+const COBALT_R = 0x0b;
+const COBALT_G = 0x57;
+const COBALT_B = 0xd0;
+
 // Precomputed CRC32 table for PNG chunk integrity
 const CRC_TABLE = new Uint32Array(256);
 for (let i = 0; i < 256; i++) {
@@ -87,12 +92,23 @@ function blendPixel(buf, idx, r, g, b, a) {
 }
 
 /**
- * Generates crisp Electric Indigo (#4F46E5) layered RespLayer PNG icons
- * using 2x2 supersampling for smooth edges at 16, 32, 48, and 128 px.
+ * Generates crisp Swiss Cobalt (#0B57D0) two-plane architectural lens PNG icons
+ * matching apps/studio/public/favicon.svg, supersampled for clean edges at 16, 32, 48, and 128 px.
  */
 function renderIconPng(size) {
   const rgba = Buffer.alloc(size * size * 4);
-  const samples = [0.25, 0.75];
+  const samples = size <= 32 ? [0.125, 0.375, 0.625, 0.875] : [0.25, 0.75];
+  const sampleCount = samples.length * samples.length;
+  const aa = 1 / size;
+
+  const bgHalf = size <= 16 ? 0.5 : 0.49;
+  const bgR = 7 / 32;
+  const backCenter = 13.5 / 32;
+  const frontCenter = 18.5 / 32;
+  const planeHalf = 14 / 32 / 2;
+  const planeR = 3.2 / 32;
+  const gapHalf = 15.6 / 32 / 2;
+  const gapR = 4 / 32;
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -103,78 +119,46 @@ function renderIconPng(size) {
 
       for (const sy of samples) {
         for (const sx of samples) {
-          const u = (x + sx) / size; // 0..1
-          const v = (y + sy) / size; // 0..1
+          const u = (x + sx) / size;
+          const v = (y + sy) / size;
 
-          // Outer rounded square icon badge
-          const bgDist = sdRoundBox(u, v, 0.5, 0.5, 0.46, 0.46, 0.22);
-          if (bgDist > 0.01) continue;
-          const bgAlpha = clamp01(0.5 - bgDist * size);
-
-          // Rich Electric Indigo gradient (#6366F1 top-left -> #4F46E5 mid -> #3730A3 bottom-right)
-          const t = clamp01(u * 0.55 + v * 0.55 - 0.05);
-          const pr = 99 + (55 - 99) * t;
-          const pg = 102 + (48 - 102) * t;
-          const pb = 241 + (163 - 241) * t;
+          const bgDist = sdRoundBox(u, v, 0.5, 0.5, bgHalf, bgHalf, bgR);
+          const bgAlpha = clamp01(0.5 - bgDist / aa);
+          if (bgAlpha <= 0) continue;
 
           const tmp = Buffer.alloc(4);
-          blendPixel(tmp, 0, pr, pg, pb, bgAlpha);
+          blendPixel(tmp, 0, COBALT_R, COBALT_G, COBALT_B, bgAlpha);
 
-          // Subtle top-left glass sheen highlight
-          const sheenDist = sdRoundBox(u, v, 0.5, 0.26, 0.36, 0.16, 0.14);
-          if (sheenDist < 0) {
-            blendPixel(tmp, 0, 255, 255, 255, 0.09 * bgAlpha);
-          }
+          // Back plane (translucent white)
+          const backDist = sdRoundBox(u, v, backCenter, backCenter, planeHalf, planeHalf, planeR);
+          const backAlpha = clamp01(0.5 - backDist / aa) * 0.42 * bgAlpha;
+          blendPixel(tmp, 0, 255, 255, 255, backAlpha);
 
-          // Back layer card (soft translucent white)
-          const layer1 = sdRoundBox(u, v, 0.44, 0.42, 0.24, 0.16, 0.055);
-          if (layer1 < 0.008) {
-            const a = clamp01(0.5 - layer1 * size) * 0.42;
-            blendPixel(tmp, 0, 224, 231, 255, a);
-          }
+          // Precision Cobalt architectural seam separating the two planes
+          const gapDist = sdRoundBox(u, v, frontCenter, frontCenter, gapHalf, gapHalf, gapR);
+          const gapAlpha = clamp01(0.5 - gapDist / aa) * bgAlpha;
+          blendPixel(tmp, 0, COBALT_R, COBALT_G, COBALT_B, gapAlpha);
 
-          // Middle layer card (slightly brighter white)
-          const layer2 = sdRoundBox(u, v, 0.5, 0.5, 0.24, 0.16, 0.055);
-          if (layer2 < 0.008) {
-            const a = clamp01(0.5 - layer2 * size) * 0.72;
-            blendPixel(tmp, 0, 238, 242, 255, a);
-          }
+          // Front offset plane (crisp solid white)
+          const frontDist = sdRoundBox(u, v, frontCenter, frontCenter, planeHalf, planeHalf, planeR);
+          const frontAlpha = clamp01(0.5 - frontDist / aa) * bgAlpha;
+          blendPixel(tmp, 0, 255, 255, 255, frontAlpha);
 
-          // Front layer card (crisp solid white)
-          const layer3 = sdRoundBox(u, v, 0.56, 0.58, 0.24, 0.16, 0.055);
-          if (layer3 < 0.008) {
-            const a = clamp01(0.5 - layer3 * size) * 0.98;
-            blendPixel(tmp, 0, 255, 255, 255, a);
-          }
-
-          // Small warm amber "active edit" dot on front layer corner (#D97706 / #F59E0B)
-          const dotDist = Math.hypot(u - 0.71, v - 0.58) - 0.048;
-          if (dotDist < 0.008) {
-            const a = clamp01(0.5 - dotDist * size);
-            blendPixel(tmp, 0, 245, 158, 11, a);
-          }
-
-          // Crisp indigo edit line inside front card (skip on tiny 16px if blurry, keep subtle)
-          if (size >= 24) {
-            const lineDist = sdRoundBox(u, v, 0.5, 0.58, 0.11, 0.022, 0.015);
-            if (lineDist < 0.008) {
-              const a = clamp01(0.5 - lineDist * size) * 0.85;
-              blendPixel(tmp, 0, 79, 70, 229, a);
-            }
-          }
-
-          accR += tmp[0];
-          accG += tmp[1];
-          accB += tmp[2];
+          accR += tmp[0] * (tmp[3] / 255);
+          accG += tmp[1] * (tmp[3] / 255);
+          accB += tmp[2] * (tmp[3] / 255);
           accA += tmp[3];
         }
       }
 
       const idx = (y * size + x) * 4;
-      rgba[idx] = Math.round(accR / 4);
-      rgba[idx + 1] = Math.round(accG / 4);
-      rgba[idx + 2] = Math.round(accB / 4);
-      rgba[idx + 3] = Math.round(accA / 4);
+      const outA = accA / sampleCount;
+      if (outA > 0) {
+        rgba[idx] = Math.round(accR / (outA / 255) / sampleCount);
+        rgba[idx + 1] = Math.round(accG / (outA / 255) / sampleCount);
+        rgba[idx + 2] = Math.round(accB / (outA / 255) / sampleCount);
+        rgba[idx + 3] = Math.round(outA);
+      }
     }
   }
 

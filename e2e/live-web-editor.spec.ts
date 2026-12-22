@@ -396,7 +396,7 @@ test.describe("Desktop Launcher, Live Editor & Screenshots (1280x800 & 390x844)"
     await page.setViewportSize(IPHONE_VIEWPORT);
     await page.goto(`${STUDIO_URL}/mobile/`, { waitUntil: "networkidle" });
     await expect(
-      page.getByRole("heading", { name: /Start Editing Right Now — No Install Needed/i })
+      page.getByRole("heading", { name: /Edit pages right from your phone/i })
     ).toBeVisible();
     const iosBox = await page.getByRole("tab", { name: "iPhone", exact: true }).boundingBox();
     const androidBox = await page.getByRole("tab", { name: "Android", exact: true }).boundingBox();

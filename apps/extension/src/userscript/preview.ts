@@ -11,8 +11,17 @@ import {
 export const LEGACY_VIEWS_STORAGE_KEY = "__resplayer_v1_views__";
 export const PREVIEW_SESSION_KEY_PREFIX = "__resplayer_web_v1__:";
 export const PREVIEW_VIEWS_KEY_PREFIX = "__resplayer_web_v1_views__:";
+export const CLEARED_SHARE_KEY_PREFIX = "__resplayer_cleared_share__:";
+export const HYDRATED_SHARE_KEY_PREFIX = "__resplayer_hydrated_share__:";
 export const PREVIEW_CMD_TYPE = "RESPLAYER_PREVIEW_CMD";
 export const PREVIEW_STATE_TYPE = "RESPLAYER_PREVIEW_STATE";
+
+export interface InitialShareEdits {
+  sessionName?: string;
+  targetOrigin?: string;
+  targetUrl?: string;
+  rules: Array<Partial<SerializedOverrideRule>>;
+}
 
 export type PreviewCommandName =
   | "GET_STATE"
@@ -200,6 +209,142 @@ export function createOriginScopedStorage(
     },
     readViews,
     writeViews,
+  };
+}
+
+export function getClearedShareKey(shareToken: string): string {
+  return `${CLEARED_SHARE_KEY_PREFIX}${shareToken}`;
+}
+
+export function getHydratedShareKey(shareToken: string): string {
+  return `${HYDRATED_SHARE_KEY_PREFIX}${shareToken}`;
+}
+
+export function markShareCleared(
+  shareToken: string | null | undefined,
+  win: { localStorage?: StorageLike } = typeof window !== "undefined" ? window : {}
+): void {
+  const token = typeof shareToken === "string" ? shareToken.trim() : "";
+  if (!token) return;
+  try {
+    getSafeStorage(win, "local")?.setItem(getClearedShareKey(token), "1");
+    getSafeStorage(win, "local")?.removeItem(getHydratedShareKey(token));
+  } catch {
+    // Ignore storage access failures
+  }
+}
+
+export interface HydrateInitialEditsResult {
+  hydrated: boolean;
+  cleared: boolean;
+  session: ActiveSessionSnapshot | null;
+}
+
+/**
+ * Synchronously hydrates `window.__RESPLAYER_INITIAL_EDITS__` into origin-scoped
+ * `localStorage` (`__resplayer_web_v1__:<targetOrigin>`) at `document-start` so
+ * fetch/XHR interception and DOM_PATCH apply from `localStorage` FIRST and persist
+ * across every subsequent reload. Respects `__resplayer_cleared_share__:<token>`.
+ */
+export function hydrateInitialShareEdits(params: {
+  win: { localStorage?: StorageLike; sessionStorage?: StorageLike };
+  storage: ScopedStorageAdapter;
+  targetOrigin: string;
+  shareToken?: string | null;
+  initialEdits?: InitialShareEdits | null;
+}): HydrateInitialEditsResult {
+  const { win, storage, targetOrigin } = params;
+  const local = getSafeStorage(win, "local");
+  const shareToken = typeof params.shareToken === "string" ? params.shareToken.trim() : "";
+
+  if (shareToken) {
+    try {
+      if (local?.getItem(getClearedShareKey(shareToken)) === "1") {
+        return {
+          hydrated: false,
+          cleared: true,
+          session: storage.readSession(),
+        };
+      }
+    } catch {
+      // Ignore storage access failures
+    }
+  }
+
+  const existing = storage.readSession();
+  const rawRules = params.initialEdits?.rules;
+  if (!Array.isArray(rawRules) || rawRules.length === 0) {
+    return {
+      hydrated: false,
+      cleared: false,
+      session: existing,
+    };
+  }
+
+  let alreadyHydratedToken = false;
+  if (shareToken) {
+    try {
+      alreadyHydratedToken = local?.getItem(getHydratedShareKey(shareToken)) === "1";
+    } catch {
+      alreadyHydratedToken = false;
+    }
+  }
+
+  // Hydrate when scoped storage is empty OR this share token has not been hydrated yet
+  const shouldHydrate = !existing || (Boolean(shareToken) && !alreadyHydratedToken);
+  if (!shouldHydrate) {
+    return {
+      hydrated: false,
+      cleared: false,
+      session: existing,
+    };
+  }
+
+  const sessionId = shareToken ? `share_${shareToken}` : `share_${Date.now().toString(36)}`;
+  const sessionName =
+    typeof params.initialEdits?.sessionName === "string" &&
+    params.initialEdits.sessionName.trim()
+      ? params.initialEdits.sessionName.trim()
+      : "Shared View";
+
+  const rules = rawRules.map((rawRule, index) => {
+    const normalized = normalizeImportedRule(rawRule, sessionId, index);
+    if (normalized.domPatch && normalized.domPatch.fallbackTextAnchor === undefined) {
+      normalized.domPatch = {
+        ...normalized.domPatch,
+        fallbackTextAnchor: true,
+      };
+    }
+    return normalized;
+  });
+
+  const hydratedSession: ActiveSessionSnapshot = {
+    enabled: true,
+    livePreviewBypass: false,
+    sessionId,
+    sessionName,
+    origin: targetOrigin,
+    storageDriver: "LOCAL_STORAGE",
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    rules,
+  };
+
+  storage.writeSession(hydratedSession, "LOCAL_STORAGE");
+  storage.writeViews([hydratedSession]);
+
+  if (shareToken) {
+    try {
+      local?.setItem(getHydratedShareKey(shareToken), "1");
+    } catch {
+      // Ignore storage access failures
+    }
+  }
+
+  return {
+    hydrated: true,
+    cleared: false,
+    session: hydratedSession,
   };
 }
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BarChart3,
+  Download,
   Globe,
   MoveRight,
   Newspaper,
@@ -207,6 +208,21 @@ export default function HomePage() {
                   </Link>
                 ))}
               </div>
+
+              <div className="hidden items-center gap-4 pt-0.5 sm:flex">
+                <a
+                  href={`${basePath}/mobile/resplayer-chrome-mv3.zip`}
+                  download="resplayer-chrome-mv3.zip"
+                  data-testid="home-download-chrome-link"
+                  className="studio-link inline-flex items-center gap-1.5 text-[13px] font-semibold"
+                >
+                  <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Download Chrome Extension</span>
+                </a>
+                <Link href="/mobile/" className="studio-link text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
+                  Firefox, Safari, and phone setup
+                </Link>
+              </div>
             </div>
           </div>
 
@@ -316,7 +332,15 @@ export default function HomePage() {
             <p className="m-0 text-sm leading-6" style={{ color: "var(--text-secondary)" }}>
               Edit private dashboards or pages where you are already logged in. Runs privately inside Safari, Chrome, Edge, or Firefox.
             </p>
-            <div className="pt-1">
+            <div className="flex flex-wrap items-center gap-5 pt-1">
+              <a
+                href={`${basePath}/mobile/resplayer-chrome-mv3.zip`}
+                download="resplayer-chrome-mv3.zip"
+                className="studio-link inline-flex items-center gap-1.5 text-sm font-semibold"
+              >
+                <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Download Chrome Extension</span>
+              </a>
               <Link href="/mobile/" className="studio-link text-sm font-semibold">
                 Set up browser helper
               </Link>

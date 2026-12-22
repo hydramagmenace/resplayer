@@ -31,12 +31,19 @@ import {
   toggleRuleInSession,
   upsertRuleInSession,
 } from "../shared/rule-builder";
-import { createDefaultSession, DEFAULT_STUDIO_URL } from "../shared/types";
+import {
+  captureSanitizedPageSnapshot,
+  createShareLink,
+} from "../shared/share-link";
+import { createDefaultSession, DEFAULT_API_URL, DEFAULT_STUDIO_URL } from "../shared/types";
 import {
   createOriginScopedStorage,
   createPreviewBridge,
+  hydrateInitialShareEdits,
+  markShareCleared,
   normalizeImportedRule,
   normalizePreviewOrigin,
+  type InitialShareEdits,
   type PreviewImportPayload,
 } from "./preview";
 
@@ -49,6 +56,8 @@ declare global {
     __RESPLAYER_PREVIEW_ORIGIN__?: string;
     __RESPLAYER_PREVIEW_PROXY_BASE__?: string;
     __RESPLAYER_PREVIEW_PARENT_ORIGIN__?: string;
+    __RESPLAYER_SHARE_TOKEN__?: string;
+    __RESPLAYER_INITIAL_EDITS__?: InitialShareEdits;
   }
 }
 
@@ -109,10 +118,30 @@ function bootstrapUserscript(): void {
 
   const storage = createOriginScopedStorage(previewOrigin, window);
 
+  // document-start localStorage-first hydration BEFORE installing hooks or running page scripts
+  const shareToken =
+    typeof window.__RESPLAYER_SHARE_TOKEN__ === "string" && window.__RESPLAYER_SHARE_TOKEN__.trim()
+      ? window.__RESPLAYER_SHARE_TOKEN__.trim()
+      : null;
+  const initialEdits = window.__RESPLAYER_INITIAL_EDITS__ ?? null;
+  const hydration = hydrateInitialShareEdits({
+    win: window,
+    storage,
+    targetOrigin,
+    shareToken,
+    initialEdits,
+  });
+  const hasInitialSnapshotEdits = Boolean(
+    !hydration.cleared &&
+      initialEdits &&
+      Array.isArray(initialEdits.rules) &&
+      initialEdits.rules.length > 0
+  );
+
   // Load persisted session + multi-view list immediately (isolated per targetOrigin in preview mode)
   let storedViews = storage.readViews();
-  let currentSession: ActiveSessionSnapshot | null = storage.readSession();
-  if (!currentSession && storedViews.length > 0) {
+  let currentSession: ActiveSessionSnapshot | null = hydration.session ?? storage.readSession();
+  if (!currentSession && storedViews.length > 0 && !hydration.cleared) {
     currentSession = storedViews[0] ?? null;
     if (currentSession) {
       storage.writeSession(currentSession, currentSession.storageDriver ?? "LOCAL_STORAGE");
@@ -307,6 +336,15 @@ function bootstrapUserscript(): void {
       version: (base.version ?? 1) + 1,
       updatedAt: new Date().toISOString(),
     };
+
+    if (shareToken) {
+      markShareCleared(shareToken, window);
+      storage.clearSession();
+      storage.writeViews([]);
+      applyLocalState(cleared, []);
+      return;
+    }
+
     await persistAndApply(cleared);
   }
 
@@ -364,9 +402,13 @@ function bootstrapUserscript(): void {
         return;
       }
 
-      // Apply initial DOM patches (swapApiPreviewOnEnable stays false on initial load
-      // so Next.js / React SSR pages never emit hydration mismatch warnings #418)
-      ensureDomEngine()?.updateSession(currentSession);
+      // Apply initial DOM patches immediately. On shared snapshots (including captured HTML
+      // pages with no API fetch), also activate JSON_PATCH/FULL_REPLACE preview swap pairs.
+      // Regular SSR pages keep swapApiPreviewOnEnable false to avoid hydration mismatches.
+      ensureDomEngine()?.updateSession(
+        currentSession,
+        hasInitialSnapshotEdits ? { swapApiPreviewOnEnable: true } : undefined
+      );
 
       hud = mountHud(
         {
@@ -602,6 +644,28 @@ function bootstrapUserscript(): void {
           onDrawerOpenChange(open) {
             drawerOpen = open;
             previewBridge?.emitState();
+          },
+
+          async onCreateShareLink({ includeSnapshot }) {
+            const pageUrl =
+              previewOrigin && initialEdits?.targetUrl
+                ? initialEdits.targetUrl
+                : previewOrigin
+                  ? `${previewOrigin}/`
+                  : window.location.href;
+            const capturedHtml = includeSnapshot
+              ? captureSanitizedPageSnapshot(document, pageUrl)
+              : undefined;
+            const apiUrl = previewProxyBase ? window.location.origin : DEFAULT_API_URL;
+            return createShareLink({
+              studioUrl: DEFAULT_STUDIO_URL,
+              apiUrl,
+              pageUrl,
+              origin: targetOrigin,
+              session: currentSession,
+              includeSnapshot,
+              capturedHtml,
+            });
           },
         },
         {

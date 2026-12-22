@@ -1,7 +1,8 @@
 import dns from "node:dns";
 import path from "node:path";
+import { prisma } from "@resplayer/database";
 import { NextRequest } from "next/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as postDemoLogin } from "@/app/api/v1/demo/login/route";
 import { GET as getDemoPrivateDashboard } from "@/app/api/v1/demo/private-dashboard/route";
 import { GET as getDemoStorefront } from "@/app/api/v1/demo/storefront/route";
@@ -10,6 +11,13 @@ import {
   injectPreviewRuntime,
 } from "@/app/api/v1/preview/route";
 import { GET as getPreviewRuntime } from "@/app/api/v1/preview/runtime/route";
+import { GET as getSnapshot } from "@/app/api/v1/snapshots/[shareToken]/route";
+import { POST as postPublicSnapshot } from "@/app/api/v1/snapshots/public/route";
+import {
+  MAX_SNAPSHOT_HTML_BYTES,
+  PUBLIC_SHARE_WORKSPACE_SLUG,
+  sanitizeSnapshotHtml,
+} from "@/lib/sanitize-snapshot";
 import {
   PreviewFetchError,
   SsrfBlockedError,
@@ -685,6 +693,327 @@ describe("Live Website Preview API & SSRF protection", () => {
       );
       expect(limited.status).toBe(429);
       expect(limited.headers.get("retry-after")).toBeTruthy();
+    });
+
+    it("rate-limits POST /api/v1/snapshots/public when FORCE_RATE_LIMIT=1", () => {
+      process.env.FORCE_RATE_LIMIT = "1";
+
+      for (let i = 0; i < 20; i++) {
+        const res = proxy(
+          new NextRequest("http://localhost:4000/api/v1/snapshots/public", {
+            method: "POST",
+            headers: { "x-forwarded-for": "203.0.113.77" },
+          })
+        );
+        expect(res.status).not.toBe(429);
+      }
+
+      const limited = proxy(
+        new NextRequest("http://localhost:4000/api/v1/snapshots/public", {
+          method: "POST",
+          headers: { "x-forwarded-for": "203.0.113.77" },
+        })
+      );
+      expect(limited.status).toBe(429);
+      expect(limited.headers.get("retry-after")).toBeTruthy();
+    });
+  });
+
+  describe("Public share snapshots & HTML sanitization", () => {
+    const createdTokens: string[] = [];
+
+    afterAll(async () => {
+      if (createdTokens.length > 0) {
+        await prisma.sharedSnapshot.deleteMany({
+          where: { shareToken: { in: createdTokens } },
+        });
+      }
+      await prisma.workspace.deleteMany({
+        where: { slug: PUBLIC_SHARE_WORKSPACE_SLUG },
+      });
+    });
+
+    it("sanitizeSnapshotHtml strips scripts, frames, handlers, dangerous URLs, password values, and secrets while keeping CSS/layout", () => {
+      const dirty = `<!doctype html>
+<html>
+<head>
+  <style>.balance { color: #0B57D0; font-weight: 700; }</style>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <meta http-equiv='X-Frame-Options' content='DENY'>
+  <base href="https://evil.example/">
+  <script>window.__HACKED__ = true;</script>
+  <scr<script></script>ipt>alert(1)</script>
+</head>
+<body onload="evil()">
+  <div class="balance" onclick="alert(1)" onmouseover='alert(2)' onfocus=alert(3) data-safe="ok">$12,450.00</div>
+  <img/onerror=alert(4) src="https://example.com/logo.png">
+  <a href="javascript:alert(5)">Bad Link</a>
+  <a href="&#106;avascript:alert(6)">Encoded Bad Link</a>
+  <form action="vbscript:msgbox(1)">
+    <button formaction="javascript:alert(7)">Submit</button>
+    <input type="password" name="pw" value="SuperSecret123!" />
+    <input type="text" name="email" value="alex@example.com" />
+  </form>
+  <iframe src="https://evil.example/frame"></iframe>
+  <object data="evil.swf"></object>
+  <embed src="evil.swf">
+  <p>Token: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghij_1234567890</p>
+  <p>Key: sk_live_1234567890abcdef</p>
+</body>
+</html>`;
+
+      const clean = sanitizeSnapshotHtml(dirty);
+      expect(clean).not.toMatch(/<script/i);
+      expect(clean).not.toMatch(/<iframe/i);
+      expect(clean).not.toMatch(/<object/i);
+      expect(clean).not.toMatch(/<embed/i);
+      expect(clean).not.toMatch(/<base/i);
+      expect(clean).not.toMatch(/http-equiv=["']?Content-Security-Policy/i);
+      expect(clean).not.toMatch(/http-equiv=["']?X-Frame-Options/i);
+      expect(clean).not.toMatch(/\bonload=/i);
+      expect(clean).not.toMatch(/\bonclick=/i);
+      expect(clean).not.toMatch(/\bonmouseover=/i);
+      expect(clean).not.toMatch(/\bonfocus=/i);
+      expect(clean).not.toMatch(/\bonerror=/i);
+      expect(clean).not.toMatch(/javascript:/i);
+      expect(clean).not.toMatch(/vbscript:/i);
+      expect(clean).not.toContain("SuperSecret123!");
+      expect(clean).not.toContain("sk_live_1234567890abcdef");
+      expect(clean).not.toContain("eyJhbGciOiJIUzI1NiJ9");
+      expect(clean).toContain("<style>.balance { color: #0B57D0; font-weight: 700; }</style>");
+      expect(clean).toContain('data-safe="ok"');
+      expect(clean).toContain("$12,450.00");
+      expect(clean).toContain('value=""');
+      expect(clean).toContain('value="alex@example.com"');
+      expect(clean).toContain("[REDACTED]");
+      expect(clean).toContain("[REDACTED_SECRET]");
+      expect(Buffer.byteLength(clean, "utf8")).toBeLessThanOrEqual(MAX_SNAPSHOT_HTML_BYTES);
+    });
+
+    it("POST /api/v1/snapshots/public validates input and enforces 450 KB cap", async () => {
+      const emptyRes = await postPublicSnapshot(
+        new Request("http://localhost:4000/api/v1/snapshots/public", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ targetUrl: "https://dashboard.example.com" }),
+        })
+      );
+      expect(emptyRes.status).toBe(400);
+
+      const badUrlRes = await postPublicSnapshot(
+        new Request("http://localhost:4000/api/v1/snapshots/public", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            targetUrl: "javascript:alert(1)",
+            rules: [{ editedPreview: "$48,900.00" }],
+          }),
+        })
+      );
+      expect(badUrlRes.status).toBe(400);
+
+      const hugeRes = await postPublicSnapshot(
+        new Request("http://localhost:4000/api/v1/snapshots/public", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            targetUrl: "https://dashboard.example.com",
+            capturedHtml: `<div>${"a".repeat(MAX_SNAPSHOT_HTML_BYTES + 10)}</div>`,
+          }),
+        })
+      );
+      expect(hugeRes.status).toBe(400);
+    });
+
+    it("creates sanitized snapshot, omits capturedHtml from GET metadata, and injects __RESPLAYER_INITIAL_EDITS__ safely in preview", async () => {
+      const createRes = await postPublicSnapshot(
+        new Request("http://localhost:4000/api/v1/snapshots/public", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: "Q4 Client View",
+            targetUrl: "https://app.example.com/reports/q4",
+            sessionName: "Client Q4",
+            rules: [
+              {
+                id: "rule_bal",
+                name: "Balance edit",
+                originalPreview: "$12,450.00",
+                editedPreview: "$48,900.00</script>\u2028\u2029",
+                mode: "DOM_PATCH",
+                domSelector: "#balance",
+                responseHeaders: { Authorization: "Bearer secret_token_value" },
+                inlinePayload: { apiKey: "sk_live_secret123" },
+              },
+            ],
+            capturedHtml: `<!doctype html><html><head><style>#balance{color:#0B57D0}</style><script>window.bad=1;</script></head><body><h1 id="balance" onclick="alert(1)">$12,450.00</h1><input type="password" value="pw123"></body></html>`,
+          }),
+        })
+      );
+      expect(createRes.status).toBe(201);
+      const created = (await createRes.json()) as {
+        shareToken: string;
+        expiresAt: string;
+        hasCapturedHtml: boolean;
+      };
+      createdTokens.push(created.shareToken);
+      expect(created.shareToken).toMatch(/^[A-Za-z0-9_-]{12,16}$/);
+      expect(created.hasCapturedHtml).toBe(true);
+      expect(new Date(created.expiresAt).getTime()).toBeGreaterThan(Date.now());
+
+      // GET /api/v1/snapshots/:shareToken omits capturedHtml and redacts rule secrets
+      const metaRes = await getSnapshot(
+        new Request(`http://localhost:4000/api/v1/snapshots/${created.shareToken}`),
+        { params: Promise.resolve({ shareToken: created.shareToken }) }
+      );
+      expect(metaRes.status).toBe(200);
+      const metaRaw = await metaRes.text();
+      expect(metaRaw).not.toContain("capturedHtml");
+      expect(metaRaw).not.toContain("secret_token_value");
+      expect(metaRaw).not.toContain("sk_live_secret123");
+      const metaJson = JSON.parse(metaRaw);
+      expect(metaJson.snapshot.shareMeta).toMatchObject({
+        format: "resplayer_web_share_v2",
+        targetUrl: "https://app.example.com/reports/q4",
+        targetOrigin: "https://app.example.com",
+        sessionName: "Client Q4",
+        hasCapturedHtml: true,
+      });
+      expect(metaJson.snapshot.frozenRules[0].responseHeaders.Authorization).toBe("[REDACTED]");
+      expect(metaJson.snapshot.frozenRules[0].inlinePayload.apiKey).toBe("[REDACTED]");
+
+      // GET /api/v1/preview?snapshot=<shareToken>
+      const previewRes = await getPreview(
+        new Request(
+          `http://localhost:4000/api/v1/preview?snapshot=${encodeURIComponent(created.shareToken)}`
+        )
+      );
+      expect(previewRes.status).toBe(200);
+      expect(previewRes.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+      expect(previewRes.headers.get("referrer-policy")).toBe("no-referrer");
+      expect(previewRes.headers.get("x-resplayer-preview")).toBe("SNAPSHOT_SHARE");
+      const html = await previewRes.text();
+      expect(html).toContain(
+        `window.__RESPLAYER_SHARE_TOKEN__="${created.shareToken}"`
+      );
+      expect(html).toContain("window.__RESPLAYER_INITIAL_EDITS__=");
+      expect(html).toContain(
+        'window.__RESPLAYER_PREVIEW_ORIGIN__="https://app.example.com"'
+      );
+      expect(html).toContain('window.__RESPLAYER_PREVIEW_PROXY_BASE__="/api/v1/preview"');
+      // Script breakout characters escaped safely
+      expect(html).toContain("$48,900.00\\u003c/script>\\u2028\\u2029");
+      expect(html).not.toContain("window.bad=1");
+      expect(html).not.toContain("onclick=");
+      expect(html).not.toContain("pw123");
+      expect(html).toContain('<base href="https://app.example.com/reports/">');
+      expect(html.indexOf("__RESPLAYER_INITIAL_EDITS__")).toBeLessThan(
+        html.indexOf("/api/v1/preview/runtime")
+      );
+      expect(html.indexOf("/api/v1/preview/runtime")).toBeLessThan(
+        html.indexOf("<base href=")
+      );
+    });
+
+    it("supports live-proxy fallback without capturedHtml and demo snapshots preserving __RESPLAYER_DEMO_API_URL__", async () => {
+      // Demo snapshot without capturedHtml
+      const demoRes = await postPublicSnapshot(
+        new Request("http://localhost:4000/api/v1/snapshots/public", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            targetUrl: "https://demo-storefront.resplayer.app/",
+            rules: [
+              {
+                originalPreview: "$149.00",
+                editedPreview: "$99.00",
+                domSelector: '[data-testid="metric-revenue"]',
+              },
+            ],
+          }),
+        })
+      );
+      const { shareToken: demoToken } = (await demoRes.json()) as { shareToken: string };
+      createdTokens.push(demoToken);
+
+      const demoPreview = await getPreview(
+        new Request(`http://localhost:4000/api/v1/preview?snapshot=${demoToken}`)
+      );
+      expect(demoPreview.status).toBe(200);
+      expect(demoPreview.headers.get("x-resplayer-preview")).toBe("SNAPSHOT_SHARE");
+      const demoHtml = await demoPreview.text();
+      expect(demoHtml).toContain("window.__RESPLAYER_DEMO_API_URL__=");
+      expect(demoHtml).toContain("window.__RESPLAYER_INITIAL_EDITS__=");
+      expect(demoHtml.indexOf("__RESPLAYER_INITIAL_EDITS__")).toBeLessThan(
+        demoHtml.indexOf("/api/v1/preview/runtime")
+      );
+
+      // Remote URL snapshot without capturedHtml
+      vi.spyOn(dns.promises, "lookup").mockResolvedValue([
+        { address: "93.184.216.34", family: 4 },
+      ] as never);
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValueOnce(
+          new Response("<!doctype html><html><head></head><body><h1>Remote</h1></body></html>", {
+            status: 200,
+            headers: { "Content-Type": "text/html; charset=utf-8" },
+          })
+        )
+      );
+
+      const remoteRes = await postPublicSnapshot(
+        new Request("http://localhost:4000/api/v1/snapshots/public", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            targetUrl: "https://public.example.com/pricing",
+            rules: [{ originalPreview: "$10", editedPreview: "$20", domSelector: "h1" }],
+          }),
+        })
+      );
+      const { shareToken: remoteToken } = (await remoteRes.json()) as { shareToken: string };
+      createdTokens.push(remoteToken);
+
+      const remotePreview = await getPreview(
+        new Request(`http://localhost:4000/api/v1/preview?snapshot=${remoteToken}`)
+      );
+      expect(remotePreview.status).toBe(200);
+      const remoteHtml = await remotePreview.text();
+      expect(remoteHtml).toContain(`window.__RESPLAYER_SHARE_TOKEN__="${remoteToken}"`);
+      expect(remoteHtml).toContain("window.__RESPLAYER_INITIAL_EDITS__=");
+      expect(remoteHtml).toContain("<h1>Remote</h1>");
+    });
+
+    it("returns 404 NOT_FOUND for missing snapshot and 410 SNAPSHOT_EXPIRED for expired snapshot", async () => {
+      const missingRes = await getPreview(
+        new Request("http://localhost:4000/api/v1/preview?snapshot=doesnotexist123")
+      );
+      expect(missingRes.status).toBe(404);
+      expect((await missingRes.json()).error.code).toBe("NOT_FOUND");
+
+      const createRes = await postPublicSnapshot(
+        new Request("http://localhost:4000/api/v1/snapshots/public", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            targetUrl: "https://expired.example.com/",
+            capturedHtml: "<div>Expired</div>",
+          }),
+        })
+      );
+      const { shareToken } = (await createRes.json()) as { shareToken: string };
+      createdTokens.push(shareToken);
+      await prisma.sharedSnapshot.update({
+        where: { shareToken },
+        data: { expiresAt: new Date(Date.now() - 60_000) },
+      });
+
+      const expiredRes = await getPreview(
+        new Request(`http://localhost:4000/api/v1/preview?snapshot=${shareToken}`)
+      );
+      expect(expiredRes.status).toBe(410);
+      expect((await expiredRes.json()).error.code).toBe("SNAPSHOT_EXPIRED");
     });
   });
 });

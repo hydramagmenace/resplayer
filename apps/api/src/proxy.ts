@@ -9,12 +9,15 @@ const AUTH_RATE_LIMIT_WINDOW_MS = 60_000;
 const AUTH_RATE_LIMIT_MAX_REQUESTS = 30;
 const PREVIEW_RATE_LIMIT_WINDOW_MS = 60_000;
 const PREVIEW_RATE_LIMIT_MAX_REQUESTS = 60;
+const PUBLIC_SHARE_RATE_LIMIT_WINDOW_MS = 60_000;
+const PUBLIC_SHARE_RATE_LIMIT_MAX_REQUESTS = 20;
 const MAX_RATE_LIMIT_BUCKETS = 5_000;
 
 const DEV_CHROME_EXTENSION_ORIGIN_RE = /^chrome-extension:\/\/[a-z0-9_-]{1,64}$/i;
 
 const authRequestBuckets = new Map<string, number[]>();
 const previewRequestBuckets = new Map<string, number[]>();
+const publicShareRequestBuckets = new Map<string, number[]>();
 
 function normalizeOrigin(value: string | undefined): string | null {
   if (!value) return null;
@@ -157,6 +160,7 @@ function checkRateLimit(
 export function resetRateLimiter(): void {
   authRequestBuckets.clear();
   previewRequestBuckets.clear();
+  publicShareRequestBuckets.clear();
 }
 
 export function proxy(request: NextRequest): NextResponse {
@@ -207,6 +211,32 @@ export function proxy(request: NextRequest): NextResponse {
           error: {
             code: "RATE_LIMITED",
             message: "Too many preview requests. Please wait a moment and try again.",
+          },
+        },
+        { status: 429 }
+      );
+      response.headers.set("Retry-After", String(rateLimit.retryAfterSeconds));
+      applyCorsHeaders(response.headers, origin, false);
+      return response;
+    }
+  }
+
+  if (
+    request.method === "POST" &&
+    request.nextUrl.pathname === "/api/v1/snapshots/public"
+  ) {
+    const rateLimit = checkRateLimit(
+      request,
+      publicShareRequestBuckets,
+      PUBLIC_SHARE_RATE_LIMIT_WINDOW_MS,
+      PUBLIC_SHARE_RATE_LIMIT_MAX_REQUESTS
+    );
+    if (rateLimit.limited) {
+      const response = NextResponse.json(
+        {
+          error: {
+            code: "RATE_LIMITED",
+            message: "Too many share links created. Please wait a moment and try again.",
           },
         },
         { status: 429 }

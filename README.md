@@ -14,7 +14,7 @@ Open RespLayer Studio and launch **`/open/`** directly from the homepage URL lau
 - **Nothing to install** — works on iPhone, Android, and desktop browsers.
 - **Tap, type, save** — edit any visible text, price, or number inside a touch-friendly bottom sheet (phone) or inline popover (desktop).
 - **Persists across reloads** — edits are stored safely per target site in your browser and never touch the real website.
-- **One-tap share links** — tap **Share** to copy an `/open/...#edits=...` URL so recipients immediately see your edited view with zero setup.
+- **One-tap share links** — tap **Share** to copy an `/open/...#edits=...` link right away, or grab the short hosted `?s=<token>&client=1` link and tap **Share on WhatsApp** so recipients open your edited view distraction-free on stock Chrome on phones.
 - **Read-only & SSRF-protected** — external web previews run through a strict read-only proxy that strips cookies, blocks private/local addresses, and falls back smoothly to the Browser Helper when a site requires login.
 
 ## Logged-In Websites & Same-URL Pages
@@ -64,13 +64,31 @@ pnpm dev
 #    chrome://extensions -> Enable Developer Mode -> Load Unpacked -> apps/extension/dist
 ```
 
+## Desktop Extension Download & Laptop-to-WhatsApp Share
+
+Download the desktop Chrome extension in one click from Studio without digging through developer menus:
+
+- **Where to download:** Click **Install extension** in the top bar (or open **Get App** at `/mobile/` on the **Desktop** tab, or use the hero **Download Chrome Extension** link on `/`).
+- **3-step Chrome install:**
+  1. Unzip `resplayer-chrome-mv3.zip`.
+  2. Open `chrome://extensions` and turn on Developer mode.
+  3. Click **Load unpacked** and choose the unzipped folder.
+- **Firefox and Safari packages:** Quiet secondary links alongside the Chrome download provide `resplayer-firefox-mv3.zip` and `resplayer-ios-safari-mv3.zip`.
+
+### Sharing Edits From Laptop to WhatsApp on Phones
+
+1. Edit any public or signed-in page on your laptop using the RespLayer extension (or `/open/` live editor).
+2. Click **Share** to mint a short hosted preview link (`/open/?s=<shareToken>&client=1`, valid for 14 days) with automatic fallback to a self-contained `#edits=...` URL if offline. Optionally include a sanitized page snapshot when sharing logged-in views (scripts, event handlers, and password values are stripped before upload).
+3. Tap **Share on WhatsApp** to send the link via `wa.me` or click **Copy link** to paste it anywhere.
+4. Opening the link on stock Chrome on a phone launches the slim **Clean Client View** (`44px` top bar) with `localStorage`-first edit persistence across reloads, an **Edited / Original** toggle, **Clear saved edits**, and an **Editor** button to reveal full controls.
+
 ## Using RespLayer on Phones (`/mobile/`)
 
-- **Zero-Install Web Editor (recommended):** Open `/open/` right from the homepage launcher or **Get App** (`/mobile/`) and tap **Add App to Home Screen** to install the Studio PWA.
+- **Zero-Install Web Editor (recommended):** Open `/open/` right from the homepage launcher or **Get App** (`/mobile/`) and tap **Add to Home Screen** to install the Studio PWA.
 - **For Websites You're Logged Into:**
   - **iPhone & iPad (Safari):** Install the free **Userscripts** app from the App Store, tap to add `resplayer.user.js`, and enable it in Safari Settings (Mac + Xcode users can also run `apps/extension/scripts/ios-safari-setup.sh`).
   - **Android:** Copy the **1-Tap Quick Editor** bookmarklet for Chrome, or download `resplayer-firefox-mv3.zip` for Firefox / Edge Canary / Kiwi.
-  - **Desktop:** Auto-detects when the extension is connected, or guides you through 2-step unpacked setup with a 1-click Copy Path button.
+  - **Desktop:** Click **Download Chrome Extension** (or **Download for Firefox**) right at the top of the **Desktop** tab, unzip and load unpacked, or copy the local `apps/extension/dist` path when building from source.
 
 Manual downloads (`resplayer.user.js`, `resplayer-firefox-mv3.zip`, bookmarklet) live inside the collapsed **Developer & Manual Downloads** section on `/mobile/`.
 

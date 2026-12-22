@@ -2,6 +2,7 @@ import {
   redactSecrets,
   type MatchType,
   type OverrideMode,
+  type SerializedOverrideRule,
   type SharedSnapshotData,
   type StorageDriver,
   type SyncDeltaRequest,
@@ -96,6 +97,33 @@ export interface ApiRuleRecord {
   createdAt: string;
   updatedAt: string;
   revisions?: ApiRevisionRecord[];
+}
+
+export interface PublicShareMeta {
+  targetUrl?: string;
+  targetOrigin?: string;
+  sessionName?: string;
+  rules?: Array<Partial<SerializedOverrideRule>>;
+  hasCapturedHtml?: boolean;
+}
+
+export interface PublicSnapshotDetail extends SharedSnapshotData {
+  shareMeta?: PublicShareMeta;
+}
+
+export interface CreatePublicSnapshotInput {
+  title?: string;
+  targetUrl: string;
+  targetOrigin?: string;
+  sessionName?: string;
+  rules: SerializedOverrideRule[];
+  capturedHtml?: string;
+}
+
+export interface CreatePublicSnapshotResponse {
+  shareToken: string;
+  expiresAt: string;
+  hasCapturedHtml: boolean;
 }
 
 export interface AuthResponse {
@@ -434,13 +462,35 @@ class StudioApiClient {
     return data.snapshot ?? data;
   }
 
-  async getShareSnapshot(shareToken: string): Promise<SharedSnapshotData> {
-    const data = await this.request<{ snapshot?: SharedSnapshotData } & SharedSnapshotData>(
+  async getShareSnapshot(shareToken: string): Promise<PublicSnapshotDetail> {
+    const data = await this.request<{ snapshot?: PublicSnapshotDetail } & PublicSnapshotDetail>(
       `/api/v1/snapshots/${encodeURIComponent(shareToken)}`,
       {},
       { auth: false, retryOn401: false }
     );
     return data.snapshot ?? data;
+  }
+
+  async createPublicSnapshot(
+    input: CreatePublicSnapshotInput
+  ): Promise<CreatePublicSnapshotResponse> {
+    const safeRules = input.rules.map((rule) => ({
+      ...rule,
+      responseHeaders: rule.responseHeaders ? redactSecrets(rule.responseHeaders) : null,
+      inlinePayload:
+        rule.inlinePayload !== undefined ? redactSecrets(rule.inlinePayload) : undefined,
+    }));
+    return this.request<CreatePublicSnapshotResponse>(
+      "/api/v1/snapshots/public",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          ...input,
+          rules: safeRules,
+        }),
+      },
+      { auth: false, retryOn401: false }
+    );
   }
 
   async fetchDemoStorefront(): Promise<DemoStorefrontResult> {

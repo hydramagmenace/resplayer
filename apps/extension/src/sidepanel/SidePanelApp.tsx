@@ -2,12 +2,15 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   ArrowRight,
   CloudUpload,
+  Copy,
   ExternalLink,
   Lock,
+  MessageCircle,
   Moon,
   MousePointerClick,
   Plus,
   RefreshCw,
+  Share2,
   Sun,
   Trash2,
   Undo2,
@@ -34,6 +37,7 @@ import {
   type ExtensionSettings,
   type OriginStatePayload,
   type RecentTracesData,
+  type ShareLinkActionResult,
 } from "../shared/types";
 
 function sendBg<T = unknown>(
@@ -67,6 +71,11 @@ export function SidePanelApp(): React.ReactElement {
   const [undoItem, setUndoItem] = useState<UndoItem | null>(null);
   const [syncMessage, setSyncMessage] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [includeSnapshot, setIncludeSnapshot] = useState(false);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareStatus, setShareStatus] = useState<string | null>(null);
+  const [shareResult, setShareResult] = useState<(ShareLinkActionResult & { includeSnapshot: boolean }) | null>(null);
 
   // Advanced Mode state
   const [traces, setTraces] = useState<AutoTraceEntry[]>([]);
@@ -208,6 +217,60 @@ export function SidePanelApp(): React.ReactElement {
     } else {
       setSyncMessage({ tone: "err", text: res.error ?? "Cloud sync failed." });
     }
+  };
+
+  const ensureShareLink = async (): Promise<ShareLinkActionResult | null> => {
+    if (!origin) return null;
+    if (shareResult && shareResult.includeSnapshot === includeSnapshot) {
+      return shareResult;
+    }
+    setShareBusy(true);
+    setShareStatus(null);
+    let capturedHtml: string | undefined;
+    let pageUrl: string | undefined;
+    if (includeSnapshot) {
+      const snap = await sendBg<{ html: string; pageUrl: string }>("CAPTURE_PAGE_SNAPSHOT");
+      if (snap.ok && snap.data) {
+        capturedHtml = snap.data.html;
+        pageUrl = snap.data.pageUrl;
+      }
+    }
+    const res = await sendBg<ShareLinkActionResult>("CREATE_SHARE_LINK", {
+      origin,
+      pageUrl,
+      includeSnapshot,
+      capturedHtml,
+    });
+    setShareBusy(false);
+    if (!res.ok || !res.data) {
+      setShareStatus(res.error || "Could not create share link.");
+      return null;
+    }
+    setShareResult({ includeSnapshot, ...res.data });
+    return res.data;
+  };
+
+  const handleCopyShareLink = async () => {
+    const result = await ensureShareLink();
+    if (!result) return;
+    try {
+      await navigator.clipboard.writeText(result.shareUrl);
+      setShareStatus(
+        result.mode === "hosted"
+          ? result.hasCapturedHtml
+            ? "Short link with snapshot copied."
+            : "Short link copied."
+          : "Self-contained offline link copied."
+      );
+    } catch {
+      setShareStatus("Link ready below to copy.");
+    }
+  };
+
+  const handleWhatsappShare = async () => {
+    const result = await ensureShareLink();
+    if (!result) return;
+    window.open(result.whatsappUrl, "_blank", "noopener,noreferrer");
   };
 
   const handleSaveAdvancedRule = async (e: React.FormEvent) => {
@@ -664,6 +727,16 @@ export function SidePanelApp(): React.ReactElement {
           </button>
           <button
             type="button"
+            data-testid="resplayer-share-btn"
+            aria-expanded={shareOpen}
+            className="rl-btn rl-btn--secondary rl-btn--sm"
+            disabled={!origin}
+            onClick={() => setShareOpen((v) => !v)}
+          >
+            <Share2 size={14} /> Share
+          </button>
+          <button
+            type="button"
             className="rl-btn rl-btn--ghost rl-btn--sm"
             disabled={syncing}
             onClick={() => void handleCloudSync()}
@@ -671,6 +744,61 @@ export function SidePanelApp(): React.ReactElement {
             <CloudUpload size={14} /> {syncing ? "Syncing…" : "Sync"}
           </button>
         </div>
+
+        {shareOpen && (
+          <div className="sp-section" data-testid="resplayer-share-popover" style={{ gap: 8, padding: 10 }}>
+            <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12.5, cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={includeSnapshot}
+                onChange={(e) => {
+                  setIncludeSnapshot(e.target.checked);
+                  setShareResult(null);
+                  setShareStatus(null);
+                }}
+                style={{ marginTop: 2, accentColor: "var(--brand-primary)" }}
+              />
+              <span>Include page snapshot (for logged-in pages)</span>
+            </label>
+            <p className="sp-privacy-note">
+              Scripts and password values are stripped automatically.
+            </p>
+            {shareResult && shareResult.includeSnapshot === includeSnapshot && (
+              <input
+                type="text"
+                readOnly
+                className="sp-input"
+                aria-label="Generated share link"
+                value={shareResult.shareUrl}
+              />
+            )}
+            {shareStatus && (
+              <p className="sp-success" role="status" aria-live="polite">
+                {shareStatus}
+              </p>
+            )}
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <button
+                type="button"
+                className="rl-btn rl-btn--primary rl-btn--sm"
+                style={{ width: "100%" }}
+                disabled={shareBusy}
+                onClick={() => void handleCopyShareLink()}
+              >
+                <Copy size={13} /> {shareBusy ? "Creating..." : "Copy share link"}
+              </button>
+              <button
+                type="button"
+                className="rl-btn rl-btn--secondary rl-btn--sm"
+                style={{ width: "100%" }}
+                disabled={shareBusy}
+                onClick={() => void handleWhatsappShare()}
+              >
+                <MessageCircle size={13} /> Share on WhatsApp
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="sp-row">
           <label

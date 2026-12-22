@@ -320,6 +320,11 @@ test.describe("Zero-Install Live Web Editor — Mobile (390x844 touch, NO extens
       await expect(page.getByText(/Share link copied!/i)).toBeVisible({ timeout: 10_000 });
       const shareUrl = await page.evaluate(() => navigator.clipboard.readText());
       expect(shareUrl).toContain("/open/?demo=storefront#edits=");
+      await expect(page.getByTestId("open-share-popover")).toBeVisible();
+      await expect(page.getByTestId("share-popover-whatsapp-link")).toHaveAttribute(
+        "href",
+        /^https:\/\/wa\.me\/\?text=/
+      );
 
       // 9. Open share link in a brand-new clean mobile browser context -> "$89.00" immediately
       const cleanRecipientContext = await browser.newContext({
@@ -446,6 +451,185 @@ test.describe("Preview Proxy SSRF Protection & Calm Recovery UX", () => {
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /Try Demo Store Instead/i })).toBeVisible();
     await expect(page.getByRole("link", { name: /Edit Logged-In Sites Safely/i })).toBeVisible();
+  });
+});
+
+test.describe("Desktop Extension Download & WhatsApp Snapshot Share Flow", () => {
+  test("exposes Download Chrome Extension in Header Install modal and /mobile/ Desktop tab with valid PK zip", async ({
+    page,
+    request,
+  }) => {
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+
+    await page.setViewportSize(DESKTOP_VIEWPORT);
+    await page.goto(`${STUDIO_URL}/`, { waitUntil: "networkidle" });
+
+    // Header Install modal
+    await page.getByRole("button", { name: "Install extension" }).click();
+    const modalBtn = page.getByTestId("download-chrome-ext-btn");
+    await expect(modalBtn).toBeVisible();
+    await expect(modalBtn).toContainText("Download Chrome Extension");
+    const modalHref = await modalBtn.getAttribute("href");
+    expect(modalHref).toBe("/mobile/resplayer-chrome-mv3.zip");
+
+    // Verify zip endpoint serves HTTP 200 with PK zip magic bytes
+    const zipRes = await request.get(`${STUDIO_URL}${modalHref}`);
+    expect(zipRes.status()).toBe(200);
+    const zipBuf = await zipRes.body();
+    expect(zipBuf.length).toBeGreaterThan(1000);
+    expect(zipBuf[0]).toBe(0x50); // 'P'
+    expect(zipBuf[1]).toBe(0x4b); // 'K'
+
+    // Check Axe on open Install modal
+    const modalAxe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(
+      modalAxe.violations.filter((v) => v.impact === "critical" || v.impact === "serious")
+    ).toEqual([]);
+
+    // Navigate to /mobile/ Desktop tab
+    await page.getByRole("button", { name: "Got it" }).click();
+    await page.goto(`${STUDIO_URL}/mobile/`, { waitUntil: "networkidle" });
+    await page.getByRole("tab", { name: "Desktop", exact: true }).click();
+    const mobileBtn = page.getByTestId("mobile-download-chrome-btn");
+    await expect(mobileBtn).toBeVisible();
+    await expect(mobileBtn).toContainText("Download Chrome Extension");
+    await expect(mobileBtn).toHaveAttribute("href", "/mobile/resplayer-chrome-mv3.zip");
+
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("opens hosted WhatsApp snapshot in clean mobile Client View with script stripping, localStorage persistence, Original toggle, and Clear saved edits", async ({
+    browser,
+    request,
+  }) => {
+    const createRes = await request.post(`${API_URL}/api/v1/snapshots/public`, {
+      data: {
+        title: "Q4 Client Dashboard",
+        targetUrl: "https://dashboard.example.com/reports/q4",
+        sessionName: "Client Q4",
+        rules: [
+          {
+            id: "rule_dash_balance",
+            name: "Update revenue balance",
+            originalPreview: "$12,450.00",
+            editedPreview: "$48,900.00",
+            mode: "DOM_PATCH",
+            domSelector: '[data-testid="dash-balance"]',
+          },
+        ],
+        capturedHtml: `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Q4 Dashboard</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; background: #f8fafc; color: #0f172a; }
+      .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; }
+      .label { font-size: 13px; color: #475569; margin: 0 0 8px; }
+      .metric { font-size: 32px; font-weight: 700; margin: 0; color: #0b57d0; }
+    </style>
+    <script>window.__RESPLAYER_XSS_EXECUTED__ = true;</script>
+  </head>
+  <body>
+    <main class="card" onclick="window.__RESPLAYER_XSS_EXECUTED__ = true;">
+      <p class="label">Quarterly Revenue</p>
+      <h1 class="metric" data-testid="dash-balance">$12,450.00</h1>
+    </main>
+  </body>
+</html>`,
+      },
+    });
+    expect(createRes.status()).toBe(201);
+    const created = (await createRes.json()) as {
+      shareToken: string;
+      expiresAt: string;
+      hasCapturedHtml: boolean;
+    };
+    expect(created.shareToken).toMatch(/^[A-Za-z0-9_-]{12,16}$/);
+    expect(created.hasCapturedHtml).toBe(true);
+
+    const context = await browser.newContext({
+      viewport: IPHONE_VIEWPORT,
+      hasTouch: true,
+    });
+    try {
+      const page = await context.newPage();
+      const pageErrors: string[] = [];
+      const consoleErrors: string[] = [];
+      page.on("pageerror", (err) => pageErrors.push(err.message));
+      page.on("console", (msg) => {
+        if (msg.type() === "error") consoleErrors.push(msg.text());
+      });
+
+      await page.goto(
+        `${STUDIO_URL}/open/?s=${encodeURIComponent(created.shareToken)}&client=1`,
+        { waitUntil: "networkidle" }
+      );
+
+      // Clean Client View bar renders without full toolbar / overflow
+      await expect(page.getByTestId("client-view-bar")).toBeVisible();
+      await expect(page.getByTestId("client-view-title")).toContainText("Q4 Client Dashboard");
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth + 1
+      );
+      expect(overflow).toBe(true);
+
+      const frameLoc = page.frameLocator('[data-testid="live-preview-frame"]');
+      const balanceEl = frameLoc.getByTestId("dash-balance");
+      await expect(balanceEl).toHaveText("$48,900.00", { timeout: 15_000 });
+
+      // Verify injected <script> and inline event handler were stripped
+      const previewFrame = await getPreviewFrame(page);
+      const xssFlag = await previewFrame.evaluate(
+        () => Boolean((window as unknown as { __RESPLAYER_XSS_EXECUTED__?: boolean }).__RESPLAYER_XSS_EXECUTED__)
+      );
+      expect(xssFlag).toBe(false);
+
+      // Check Axe-Core on Clean Client View
+      const clientAxe = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(
+        clientAxe.violations.filter((v) => v.impact === "critical" || v.impact === "serious")
+      ).toEqual([]);
+
+      // Full page.reload() -> $48,900.00 persists from localStorage-first hydration
+      await page.reload({ waitUntil: "networkidle" });
+      await expect(frameLoc.getByTestId("dash-balance")).toHaveText("$48,900.00", {
+        timeout: 15_000,
+      });
+
+      // Toggle Original -> restores $12,450.00; toggle back -> restores $48,900.00
+      const modeToggle = page.getByTestId("open-mode-toggle");
+      await modeToggle.getByRole("button", { name: "Original", exact: true }).tap();
+      await expect(frameLoc.getByTestId("dash-balance")).toHaveText("$12,450.00");
+
+      await modeToggle.getByRole("button", { name: "Edited", exact: true }).tap();
+      await expect(frameLoc.getByTestId("dash-balance")).toHaveText("$48,900.00");
+
+      // Tap Clear saved edits -> restores $12,450.00 even after another reload
+      await page.getByTestId("client-clear-edits-btn").tap();
+      await expect(frameLoc.getByTestId("dash-balance")).toHaveText("$12,450.00");
+
+      await page.reload({ waitUntil: "networkidle" });
+      await expect(frameLoc.getByTestId("dash-balance")).toHaveText("$12,450.00", {
+        timeout: 15_000,
+      });
+
+      expect(pageErrors).toEqual([]);
+      expect(consoleErrors).toEqual([]);
+    } finally {
+      await context.close();
+    }
   });
 });
 

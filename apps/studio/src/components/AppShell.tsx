@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CheckCircle2,
+  Download,
   Globe,
   Home,
   Moon,
@@ -35,6 +36,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = normalizePath(usePathname() || "/");
   const isOpenRoute = pathname.startsWith("/open/");
   const isHomeRoute = pathname === "/";
+  const [clientChromeHidden, setClientChromeHidden] = useState(false);
+  const basePath = getBasePath();
+  const chromeZipUrl = `${basePath}/mobile/resplayer-chrome-mv3.zip`;
+  const firefoxZipUrl = `${basePath}/mobile/resplayer-firefox-mv3.zip`;
+  const iosSafariZipUrl = `${basePath}/mobile/resplayer-ios-safari-mv3.zip`;
+
   const {
     theme,
     toggleTheme,
@@ -47,6 +54,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setInstallModalOpen,
     advancedMode,
   } = useStudio();
+
+  useEffect(() => {
+    if (!isOpenRoute) {
+      setClientChromeHidden(false);
+      return;
+    }
+    const handleClientView = (event: Event) => {
+      const detail = (event as CustomEvent<boolean>).detail;
+      setClientChromeHidden(Boolean(detail));
+    };
+    window.addEventListener("resplayer:client-view", handleClientView);
+    return () => window.removeEventListener("resplayer:client-view", handleClientView);
+  }, [isOpenRoute]);
 
   useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
@@ -62,14 +82,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const hideAppChrome = isOpenRoute && clientChromeHidden;
+
   return (
     <div
       className={`flex flex-col ${
-        isOpenRoute
-          ? "h-dvh overflow-hidden pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0"
-          : "min-h-screen pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0"
+        hideAppChrome
+          ? "h-dvh overflow-hidden"
+          : isOpenRoute
+            ? "h-dvh overflow-hidden pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0"
+            : "min-h-screen pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0"
       }`}
     >
+      {!hideAppChrome ? (
       <header
         className="sticky top-0 z-30 border-b"
         style={{
@@ -172,6 +197,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
+      ) : null}
 
       {isOpenRoute ? (
         <main className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</main>
@@ -211,6 +237,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Mobile Bottom Tab Bar (iOS-style frosted bar, clean Cobalt active state) */}
+      {!hideAppChrome ? (
       <nav
         aria-label="Mobile navigation"
         className="studio-bottom-nav fixed inset-x-0 bottom-0 z-30 md:hidden"
@@ -237,6 +264,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </div>
       </nav>
+      ) : null}
 
       <UndoToast
         open={Boolean(toast)}
@@ -249,10 +277,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Modal
         open={installModalOpen}
         onClose={() => setInstallModalOpen(false)}
-        title="Install free browser extension"
-        description="Edit any webpage directly with a quiet floating control, no sign-up required."
+        title="Install Extension"
+        description="Edit any website directly in your browser with no sign-up required."
       >
         <div className="space-y-4">
+          <div className="space-y-2.5">
+            <a
+              href={chromeZipUrl}
+              download="resplayer-chrome-mv3.zip"
+              data-testid="download-chrome-ext-btn"
+              className="rl-btn rl-btn--primary rl-btn--lg min-h-[46px] w-full justify-center"
+              style={{ textDecoration: "none" }}
+            >
+              <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Download Chrome Extension
+            </a>
+
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-xs">
+              <a
+                href={firefoxZipUrl}
+                download="resplayer-firefox-mv3.zip"
+                className="studio-link inline-flex items-center gap-1.5 font-semibold"
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                Download for Firefox
+              </a>
+              <a
+                href={iosSafariZipUrl}
+                download="resplayer-ios-safari-mv3.zip"
+                className="studio-link inline-flex items-center gap-1.5 font-semibold"
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                Download for Safari
+              </a>
+            </div>
+          </div>
+
           <ol className="studio-ledger m-0 list-none p-0">
             <li className="flex items-start gap-3 p-4">
               <span
@@ -262,9 +322,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 1
               </span>
               <div>
-                <p className="m-0 text-sm font-semibold">Add RespLayer to Chrome or Edge</p>
+                <p className="m-0 text-sm font-semibold">Unzip the downloaded folder.</p>
                 <p className="m-0 mt-0.5 text-xs leading-5" style={{ color: "var(--text-secondary)" }}>
-                  Download the extension release or load the built extension folder from your browser extensions page.
+                  Extract <span className="font-mono-adv">resplayer-chrome-mv3.zip</span> somewhere easy to find.
                 </p>
               </div>
             </li>
@@ -276,9 +336,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 2
               </span>
               <div>
-                <p className="m-0 text-sm font-semibold">Open any website and click Edit Page</p>
+                <p className="m-0 text-sm font-semibold">
+                  Open <span className="font-mono-adv">chrome://extensions</span> and turn on Developer mode.
+                </p>
                 <p className="m-0 mt-0.5 text-xs leading-5" style={{ color: "var(--text-secondary)" }}>
-                  Click any price, label, or number, type your change, and press Enter.
+                  Toggle Developer mode in the top right corner of the Extensions page.
                 </p>
               </div>
             </li>
@@ -290,9 +352,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 3
               </span>
               <div>
-                <p className="m-0 text-sm font-semibold">Refresh anytime and your edits stay</p>
+                <p className="m-0 text-sm font-semibold">Click Load unpacked and choose the unzipped folder.</p>
                 <p className="m-0 mt-0.5 text-xs leading-5" style={{ color: "var(--text-secondary)" }}>
-                  Switch between <strong>My Edits</strong> and <strong>Original</strong> whenever you want.
+                  Visit any website, click Edit Page, and your edits stay saved on refresh.
                 </p>
               </div>
             </li>
@@ -304,7 +366,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              You can try RespLayer right now on the Home page or in the Playground without installing anything.
+              Want to test right away? Open the Live Editor or Home sandbox with nothing installed.
             </span>
           </div>
 

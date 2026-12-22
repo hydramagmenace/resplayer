@@ -1,5 +1,6 @@
 import { redactSecrets, type ActiveSessionSnapshot, type SerializedOverrideRule } from "@resplayer/shared";
 import { removeRuleFromSession, upsertRuleInSession } from "../shared/rule-builder";
+import { createShareLink } from "../shared/share-link";
 import {
   countActiveEdits,
   countEnabledRules,
@@ -11,6 +12,7 @@ import {
   type BackgroundRequest,
   type BackgroundResponse,
   type CloudSyncResult,
+  type CreateShareLinkActionPayload,
   type CreateViewPayload,
   type DeleteRulePayload,
   type DeleteViewPayload,
@@ -534,6 +536,45 @@ async function handleMessage(
       } catch {
         return { ok: true, data: { traces: [] } };
       }
+    }
+
+    case "CAPTURE_PAGE_SNAPSHOT": {
+      const tab = await getActiveTab();
+      if (tab?.id === undefined) {
+        return { ok: false, error: "No active tab" };
+      }
+      try {
+        const resp = (await chrome.tabs.sendMessage(tab.id, {
+          action: "CAPTURE_PAGE_SNAPSHOT",
+        })) as BackgroundResponse<{ html: string; pageUrl: string }>;
+        return resp ?? { ok: false, error: "Could not capture page snapshot" };
+      } catch {
+        return { ok: false, error: "Could not access active tab" };
+      }
+    }
+
+    case "CREATE_SHARE_LINK": {
+      const payload = (request.payload ?? {}) as CreateShareLinkActionPayload;
+      const activeTab = sender.tab ?? (await getActiveTab());
+      const pageUrl =
+        payload.pageUrl || activeTab?.url || payload.origin || "";
+      const origin =
+        payload.origin || extractOrigin(pageUrl) || extractOrigin(activeTab?.url) || "";
+      if (!origin) {
+        return { ok: false, error: "Open a regular website to share a link." };
+      }
+      const record = store.origins[origin];
+      const active = getActiveSession(record);
+      const result = await createShareLink({
+        studioUrl: store.settings.studioUrl,
+        apiUrl: store.settings.apiUrl,
+        pageUrl: pageUrl || origin,
+        origin,
+        session: active,
+        includeSnapshot: Boolean(payload.includeSnapshot),
+        capturedHtml: payload.capturedHtml,
+      });
+      return { ok: true, data: result };
     }
 
     default:

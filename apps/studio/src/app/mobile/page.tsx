@@ -542,6 +542,48 @@ export default function MobileSetupPage() {
               exit="hidden"
               className="space-y-4"
             >
+              <div
+                className="flex flex-col justify-between gap-4 rounded-xl border px-5 py-5 sm:flex-row sm:items-center"
+                style={{
+                  background: "var(--bg-surface)",
+                  borderColor: "var(--border-hairline)",
+                }}
+              >
+                <div className="space-y-1">
+                  <h3
+                    className="m-0 text-base font-bold tracking-tight"
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
+                    Download the browser extension
+                  </h3>
+                  <p className="m-0 max-w-lg text-xs leading-5" style={{ color: "var(--text-secondary)" }}>
+                    Unzip the download, open <span className="font-mono-adv">chrome://extensions</span> with Developer mode on, and click Load unpacked.
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-2 sm:flex-row sm:shrink-0 sm:items-center">
+                  <a
+                    href={chromeZipUrl}
+                    download="resplayer-chrome-mv3.zip"
+                    data-testid="mobile-download-chrome-btn"
+                    className="rl-btn rl-btn--primary rl-btn--md min-h-[44px] w-full justify-center sm:w-auto"
+                    style={{ textDecoration: "none" }}
+                  >
+                    <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    Download Chrome Extension
+                  </a>
+                  <a
+                    href={firefoxZipUrl}
+                    download="resplayer-firefox-mv3.zip"
+                    className="rl-btn rl-btn--secondary rl-btn--md min-h-[44px] w-full justify-center sm:w-auto"
+                    style={{ textDecoration: "none" }}
+                  >
+                    <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    Download for Firefox
+                  </a>
+                </div>
+              </div>
+
               {extensionStatus === "connected" ? (
                 <div
                   className="flex flex-col justify-between gap-4 rounded-xl border px-5 py-4 sm:flex-row sm:items-center"
@@ -584,9 +626,9 @@ export default function MobileSetupPage() {
                           1
                         </span>
                         <div className="min-w-0">
-                          <p className="m-0 text-sm font-semibold">Copy the extension folder path</p>
+                          <p className="m-0 text-sm font-semibold">Load unpacked from your unzipped folder</p>
                           <p className="m-0 mt-0.5 text-xs" style={{ color: "var(--text-secondary)" }}>
-                            Folder: <span className="font-mono-adv">{DESKTOP_EXTENSION_PATH}</span>
+                            Building from source? Copy folder path: <span className="font-mono-adv">{DESKTOP_EXTENSION_PATH}</span>
                           </p>
                         </div>
                       </div>
@@ -620,9 +662,9 @@ export default function MobileSetupPage() {
                           2
                         </span>
                         <div className="min-w-0">
-                          <p className="m-0 text-sm font-semibold">Load it in Chrome, Brave, or Edge</p>
+                          <p className="m-0 text-sm font-semibold">Check connection in Chrome, Brave, or Edge</p>
                           <p className="m-0 mt-0.5 text-xs" style={{ color: "var(--text-secondary)" }}>
-                            Open your browser Extensions page, turn on Developer Mode, choose Load Unpacked, and paste the path.
+                            After loading the extension, tap Check Again so Studio connects automatically.
                           </p>
                         </div>
                       </div>
@@ -639,6 +681,14 @@ export default function MobileSetupPage() {
                   </ol>
 
                   <div className="flex flex-wrap items-center gap-5 text-xs">
+                    <a
+                      href={iosSafariZipUrl}
+                      download="resplayer-ios-safari-mv3.zip"
+                      className="studio-link inline-flex items-center gap-1"
+                    >
+                      <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      Download for Safari
+                    </a>
                     <Link href="/settings/" className="studio-link">
                       Connect custom extension ID
                     </Link>

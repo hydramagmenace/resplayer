@@ -35,6 +35,12 @@ export interface HudCallbacks {
     email?: string;
     password?: string;
   }): Promise<{ ok: boolean; message: string; syncedEmail?: string }>;
+  onCreateShareLink?(opts: { includeSnapshot: boolean }): Promise<{
+    shareUrl: string;
+    whatsappUrl: string;
+    mode: "hosted" | "encoded";
+    hasCapturedHtml: boolean;
+  }>;
   onEditModeChange?(active: boolean): void;
   onDrawerOpenChange?(open: boolean): void;
 }
@@ -66,7 +72,7 @@ function svgEl(tag: string, attrs: Record<string, string>): SVGElement {
   return el;
 }
 
-function makeIcon(name: "grip" | "edit" | "close" | "studio" | "check" | "edits" | "plus" | "trash"): SVGSVGElement {
+function makeIcon(name: "grip" | "edit" | "close" | "studio" | "check" | "edits" | "plus" | "trash" | "share" | "copy" | "message"): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("width", name === "check" ? "18" : "14");
   svg.setAttribute("height", name === "check" ? "18" : "14");
@@ -111,6 +117,17 @@ function makeIcon(name: "grip" | "edit" | "close" | "studio" | "check" | "edits"
   } else if (name === "check") {
     svg.classList.add("toast__check");
     svg.appendChild(svgEl("path", { d: "M20 6 9 17l-5-5" }));
+  } else if (name === "share") {
+    svg.appendChild(svgEl("circle", { cx: "18", cy: "5", r: "3" }));
+    svg.appendChild(svgEl("circle", { cx: "6", cy: "12", r: "3" }));
+    svg.appendChild(svgEl("circle", { cx: "18", cy: "19", r: "3" }));
+    svg.appendChild(svgEl("line", { x1: "8.59", y1: "13.51", x2: "15.42", y2: "17.49" }));
+    svg.appendChild(svgEl("line", { x1: "15.41", y1: "6.51", x2: "8.59", y2: "10.49" }));
+  } else if (name === "copy") {
+    svg.appendChild(svgEl("rect", { x: "9", y: "9", width: "13", height: "13", rx: "2" }));
+    svg.appendChild(svgEl("path", { d: "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" }));
+  } else if (name === "message") {
+    svg.appendChild(svgEl("path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" }));
   }
 
   return svg;
@@ -208,6 +225,17 @@ export function mountHud(callbacks: HudCallbacks, initialState: HudState): HudCo
   let expanded = false;
   let editMode = false;
   let drawerOpen = false;
+  let sharePopoverOpen = false;
+  let shareBusy = false;
+  let shareStatusText = "";
+  let shareStatusTone: "ok" | "err" | "" = "";
+  let lastShareResult: {
+    includeSnapshot: boolean;
+    shareUrl: string;
+    whatsappUrl: string;
+    mode: "hosted" | "encoded";
+    hasCapturedHtml: boolean;
+  } | null = null;
   let creatingViewInDrawer = false;
   let syncPanelOpen = false;
   let syncBusy = false;
@@ -269,6 +297,12 @@ export function mountHud(callbacks: HudCallbacks, initialState: HudState): HudCo
   const editsBtnCount = el("span", "pill-edits-count hidden", "0");
   editsBtn.append(makeIcon("edits"), el("span", undefined, "Edits"), editsBtnCount);
 
+  const shareBtn = el("button", "pill-btn pill-btn--ghost pill-btn--share");
+  shareBtn.type = "button";
+  shareBtn.setAttribute("data-testid", "resplayer-share-btn");
+  shareBtn.setAttribute("aria-expanded", "false");
+  shareBtn.append(makeIcon("share"), el("span", undefined, "Share"));
+
   const modeSwitch = el("div", "mode-switch");
   modeSwitch.setAttribute("role", "group");
   modeSwitch.setAttribute("aria-label", "Preview mode");
@@ -298,6 +332,7 @@ export function mountHud(callbacks: HudCallbacks, initialState: HudState): HudCo
     grip,
     editPageBtn,
     editsBtn,
+    shareBtn,
     modeSwitch,
     viewSelect,
     studioDivider,
@@ -324,11 +359,19 @@ export function mountHud(callbacks: HudCallbacks, initialState: HudState): HudCo
   const drawerSubtitle = el("p", "drawer-subtitle", "0 edits saved on this site");
   drawerTitleGroup.appendChild(drawerSubtitle);
 
+  const drawerHeaderActions = el("div", "drawer-header-actions");
+  const drawerShareBtn = el("button", "drawer-btn drawer-btn--share");
+  drawerShareBtn.type = "button";
+  drawerShareBtn.setAttribute("data-testid", "resplayer-drawer-share-btn");
+  drawerShareBtn.setAttribute("aria-expanded", "false");
+  drawerShareBtn.append(makeIcon("share"), el("span", undefined, "Share"));
+
   const drawerCloseBtn = el("button", "drawer-close");
   drawerCloseBtn.type = "button";
   drawerCloseBtn.setAttribute("aria-label", "Close My Edits");
   drawerCloseBtn.appendChild(makeIcon("close"));
-  drawerHeader.append(drawerTitleGroup, drawerCloseBtn);
+  drawerHeaderActions.append(drawerShareBtn, drawerCloseBtn);
+  drawerHeader.append(drawerTitleGroup, drawerHeaderActions);
 
   const drawerControls = el("div", "drawer-controls");
   const drawerViewRow = el("div", "drawer-view-row");
@@ -472,6 +515,80 @@ export function mountHud(callbacks: HudCallbacks, initialState: HudState): HudCo
 
   popover.append(popoverHandle, popHeader, popInput, popHelper, popLockLabel, popActions);
   layer.append(popoverScrim, popover);
+
+  // --- Inline Share Popover (+ Mobile Scrim & Handle) ---
+  const shareScrim = el("div", "popover-scrim hidden");
+  const sharePopover = el("div", "share-popover hidden");
+  sharePopover.setAttribute("data-testid", "resplayer-share-popover");
+  sharePopover.setAttribute("role", "dialog");
+  sharePopover.setAttribute("aria-label", "Share this view");
+
+  const shareHandle = el("div", "sheet-handle");
+  shareHandle.setAttribute("aria-hidden", "true");
+
+  const shareHeader = el("div", "popover-header");
+  shareHeader.appendChild(el("h3", "popover-title", "Share this view"));
+  const shareCloseBtn = el("button", "popover-close");
+  shareCloseBtn.type = "button";
+  shareCloseBtn.setAttribute("aria-label", "Close share dialog");
+  shareCloseBtn.appendChild(makeIcon("close"));
+  shareHeader.appendChild(shareCloseBtn);
+
+  const shareSubtitle = el(
+    "p",
+    "share-popover__desc",
+    "Opens directly in phone Chrome and saves edits on reload."
+  );
+
+  const shareSnapLabel = el("label", "popover-checkbox share-popover__check");
+  const shareSnapCheck = document.createElement("input");
+  shareSnapCheck.type = "checkbox";
+  shareSnapCheck.setAttribute("data-testid", "resplayer-share-snapshot-checkbox");
+  shareSnapLabel.append(
+    shareSnapCheck,
+    el("span", undefined, "Include page snapshot (for logged-in pages)")
+  );
+
+  const shareSnapNote = el(
+    "p",
+    "share-popover__note",
+    "Scripts and password values are stripped automatically before sharing."
+  );
+
+  const shareUrlInput = el("input", "popover-input share-popover__url hidden");
+  shareUrlInput.type = "text";
+  shareUrlInput.readOnly = true;
+  shareUrlInput.setAttribute("aria-label", "Generated share link");
+
+  const shareStatusEl = el("p", "share-popover__status hidden");
+  shareStatusEl.setAttribute("role", "status");
+  shareStatusEl.setAttribute("aria-live", "polite");
+
+  const shareActions = el("div", "share-popover__actions");
+  const shareCopyBtn = el("button", "share-btn share-btn--primary");
+  shareCopyBtn.type = "button";
+  shareCopyBtn.setAttribute("data-testid", "resplayer-share-copy-btn");
+  shareCopyBtn.append(makeIcon("copy"), el("span", undefined, "Copy share link"));
+
+  const shareWhatsappLink = el("a", "share-btn share-btn--whatsapp");
+  shareWhatsappLink.href = "https://wa.me/";
+  shareWhatsappLink.target = "_blank";
+  shareWhatsappLink.rel = "noopener noreferrer";
+  shareWhatsappLink.setAttribute("data-testid", "resplayer-share-whatsapp-btn");
+  shareWhatsappLink.append(makeIcon("message"), el("span", undefined, "Share on WhatsApp"));
+
+  shareActions.append(shareCopyBtn, shareWhatsappLink);
+  sharePopover.append(
+    shareHandle,
+    shareHeader,
+    shareSubtitle,
+    shareSnapLabel,
+    shareSnapNote,
+    shareUrlInput,
+    shareStatusEl,
+    shareActions
+  );
+  layer.append(shareScrim, sharePopover);
 
   // --- Toast container ---
   const toast = el("div", "toast hidden");
@@ -780,15 +897,121 @@ export function mountHud(callbacks: HudCallbacks, initialState: HudState): HudCo
     if (open) {
       creatingViewInDrawer = false;
       closePopover();
+      setSharePopoverOpen(false);
       if (editMode) setEditMode(false);
       updateViewportOffset();
       renderDrawer();
       document.addEventListener("keydown", onKeyDown, true);
-    } else if (!editMode && !editingEl) {
+    } else if (!editMode && !editingEl && !sharePopoverOpen) {
       document.removeEventListener("keydown", onKeyDown, true);
     }
     if (changed && !destroyed) {
       callbacks.onDrawerOpenChange?.(open);
+    }
+  }
+
+  async function copyTextSafe(text: string): Promise<boolean> {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // Fallback below
+    }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  function renderSharePopover() {
+    const hasShare = Boolean(callbacks.onCreateShareLink);
+    shareBtn.classList.toggle("hidden", !hasShare);
+    drawerShareBtn.classList.toggle("hidden", !hasShare);
+    shareBtn.setAttribute("aria-expanded", String(sharePopoverOpen));
+    drawerShareBtn.setAttribute("aria-expanded", String(sharePopoverOpen));
+    shareCopyBtn.disabled = shareBusy;
+    const copyLabel = shareCopyBtn.querySelector("span");
+    if (copyLabel) {
+      copyLabel.textContent = shareBusy ? "Creating link..." : "Copy share link";
+    }
+    shareWhatsappLink.setAttribute("aria-disabled", String(shareBusy));
+
+    if (lastShareResult && lastShareResult.includeSnapshot === shareSnapCheck.checked) {
+      shareUrlInput.value = lastShareResult.shareUrl;
+      shareUrlInput.classList.remove("hidden");
+      shareWhatsappLink.href = lastShareResult.whatsappUrl;
+    } else {
+      shareUrlInput.classList.add("hidden");
+      shareWhatsappLink.href = "https://wa.me/";
+    }
+
+    if (shareStatusText) {
+      shareStatusEl.textContent = shareStatusText;
+      shareStatusEl.className =
+        shareStatusTone === "err"
+          ? "share-popover__status share-popover__status--error"
+          : "share-popover__status share-popover__status--ok";
+    } else {
+      shareStatusEl.className = "share-popover__status hidden";
+    }
+  }
+
+  function setSharePopoverOpen(open: boolean) {
+    sharePopoverOpen = open;
+    sharePopover.classList.toggle("hidden", !open);
+    shareScrim.classList.toggle("hidden", !open || !isBottomSheetViewport());
+    if (open) {
+      closePopover();
+      if (editMode) setEditMode(false);
+      shareStatusText = "";
+      shareStatusTone = "";
+      updateViewportOffset();
+      renderSharePopover();
+      document.addEventListener("keydown", onKeyDown, true);
+    } else if (!editMode && !editingEl && !drawerOpen) {
+      document.removeEventListener("keydown", onKeyDown, true);
+    }
+    renderSharePopover();
+  }
+
+  async function ensureShareLink(): Promise<{
+    shareUrl: string;
+    whatsappUrl: string;
+    mode: "hosted" | "encoded";
+    hasCapturedHtml: boolean;
+  } | null> {
+    if (!callbacks.onCreateShareLink) return null;
+    const includeSnapshot = shareSnapCheck.checked;
+    if (lastShareResult && lastShareResult.includeSnapshot === includeSnapshot) {
+      return lastShareResult;
+    }
+    shareBusy = true;
+    shareStatusText = "";
+    renderSharePopover();
+    try {
+      const res = await callbacks.onCreateShareLink({ includeSnapshot });
+      lastShareResult = { includeSnapshot, ...res };
+      return res;
+    } catch (err) {
+      shareStatusTone = "err";
+      shareStatusText =
+        err instanceof Error ? err.message : "Could not create share link.";
+      return null;
+    } finally {
+      shareBusy = false;
+      renderSharePopover();
     }
   }
 
@@ -820,6 +1043,7 @@ export function mountHud(callbacks: HudCallbacks, initialState: HudState): HudCo
     editsBtnCount.textContent = String(savedCount);
     editsBtnCount.classList.toggle("hidden", savedCount === 0);
     editsBtn.setAttribute("aria-expanded", String(drawerOpen));
+    renderSharePopover();
 
     const hideStudio = Boolean(state.hideStudioButton);
     studioDivider.classList.toggle("hidden", hideStudio);
@@ -903,6 +1127,57 @@ export function mountHud(callbacks: HudCallbacks, initialState: HudState): HudCo
 
   editsBtn.addEventListener("click", () => {
     setDrawerOpen(!drawerOpen);
+  });
+
+  shareBtn.addEventListener("click", () => {
+    setSharePopoverOpen(!sharePopoverOpen);
+  });
+
+  drawerShareBtn.addEventListener("click", () => {
+    setSharePopoverOpen(!sharePopoverOpen);
+  });
+
+  shareCloseBtn.addEventListener("click", () => setSharePopoverOpen(false));
+  shareScrim.addEventListener("click", () => setSharePopoverOpen(false));
+
+  shareSnapCheck.addEventListener("change", () => {
+    lastShareResult = null;
+    shareStatusText = "";
+    renderSharePopover();
+  });
+
+  shareCopyBtn.addEventListener("click", () => {
+    void (async () => {
+      const res = await ensureShareLink();
+      if (!res) return;
+      const copied = await copyTextSafe(res.shareUrl);
+      shareStatusTone = "ok";
+      const kind =
+        res.mode === "hosted"
+          ? res.hasCapturedHtml
+            ? "Short link with snapshot"
+            : "Short hosted link"
+          : "Self-contained offline link";
+      shareStatusText = copied ? `${kind} copied to clipboard.` : `${kind} ready below.`;
+      renderSharePopover();
+      if (copied) {
+        showToast("Share link copied.");
+      }
+    })();
+  });
+
+  shareWhatsappLink.addEventListener("click", (e) => {
+    const includeSnapshot = shareSnapCheck.checked;
+    if (lastShareResult && lastShareResult.includeSnapshot === includeSnapshot) {
+      shareWhatsappLink.href = lastShareResult.whatsappUrl;
+      return;
+    }
+    e.preventDefault();
+    void (async () => {
+      const res = await ensureShareLink();
+      if (!res) return;
+      window.open(res.whatsappUrl, "_blank", "noopener,noreferrer");
+    })();
   });
 
   drawerCloseBtn.addEventListener("click", () => setDrawerOpen(false));
@@ -1199,6 +1474,8 @@ export function mountHud(callbacks: HudCallbacks, initialState: HudState): HudCo
     if (e.key === "Escape") {
       if (editingEl) {
         closePopover();
+      } else if (sharePopoverOpen) {
+        setSharePopoverOpen(false);
       } else if (drawerOpen) {
         setDrawerOpen(false);
       } else if (editMode) {
@@ -1226,7 +1503,7 @@ export function mountHud(callbacks: HudCallbacks, initialState: HudState): HudCo
       hoveredEl = null;
       document.removeEventListener("mousemove", onPointerMove, true);
       document.removeEventListener("click", onClickCapture, true);
-      if (!drawerOpen) {
+      if (!drawerOpen && !sharePopoverOpen) {
         document.removeEventListener("keydown", onKeyDown, true);
       }
       document.documentElement.style.cursor = "";
@@ -1280,6 +1557,7 @@ export function mountHud(callbacks: HudCallbacks, initialState: HudState): HudCo
     destroy() {
       destroyed = true;
       remountObserver?.disconnect();
+      setSharePopoverOpen(false);
       setDrawerOpen(false);
       setEditMode(false);
       if (toastTimer) clearTimeout(toastTimer);

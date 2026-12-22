@@ -29,8 +29,13 @@ import {
   upsertRuleInSession,
 } from "../shared/rule-builder";
 import {
+  captureSanitizedPageSnapshot,
+  createShareLink,
+} from "../shared/share-link";
+import {
   createDefaultSession,
   DEFAULT_API_URL,
+  DEFAULT_STUDIO_URL,
   EXT_STATE_KEY,
   FROM_MAIN_EVENT,
   isAllowedStudioOrigin,
@@ -45,6 +50,7 @@ import {
   type MainHookRequestType,
   type MainHookResponseEnvelope,
   type OriginStatePayload,
+  type ShareLinkActionResult,
 } from "../shared/types";
 
 const origin = window.location.origin;
@@ -55,6 +61,7 @@ let currentSessions: ActiveSessionSnapshot[] = currentSession ? [currentSession]
 let currentTheme: "light" | "dark" = "light";
 let cloudAuth: StoredCloudAuth | null = null;
 let cloudApiUrl: string = DEFAULT_API_URL;
+let studioUrl: string = DEFAULT_STUDIO_URL;
 let hud: HudController | null = null;
 
 // Track pending requests to MAIN world hook
@@ -224,6 +231,7 @@ async function loadInitialState(): Promise<void> {
   const sessions = record?.sessions ?? (activeSession ? [activeSession] : []);
   currentTheme = res.data.settings.theme ?? "light";
   cloudApiUrl = res.data.settings.apiUrl || DEFAULT_API_URL;
+  studioUrl = res.data.settings.studioUrl || DEFAULT_STUDIO_URL;
   cloudAuth =
     res.data.settings.accessToken && res.data.settings.userEmail
       ? {
@@ -254,6 +262,7 @@ try {
     const sessions = record?.sessions ?? [];
     const nextTheme = nextStore.settings?.theme ?? currentTheme;
     cloudApiUrl = nextStore.settings?.apiUrl || DEFAULT_API_URL;
+    studioUrl = nextStore.settings?.studioUrl || DEFAULT_STUDIO_URL;
     cloudAuth =
       nextStore.settings?.accessToken && nextStore.settings?.userEmail
         ? {
@@ -291,6 +300,19 @@ try {
         }
       );
       return true;
+    }
+
+    if (action === "CAPTURE_PAGE_SNAPSHOT") {
+      try {
+        const html = captureSanitizedPageSnapshot(document, window.location.href);
+        sendResponse({ ok: true, data: { html, pageUrl: window.location.href } });
+      } catch (err) {
+        sendResponse({
+          ok: false,
+          error: err instanceof Error ? err.message : "Could not capture page snapshot",
+        });
+      }
+      return false;
     }
 
     if (action === "SESSION_UPDATED") {
@@ -623,6 +645,31 @@ function initHudWhenReady(): void {
             message: outcome.message,
             syncedEmail: outcome.syncedEmail,
           };
+        },
+
+        async onCreateShareLink({ includeSnapshot }) {
+          const pageUrl = window.location.href;
+          const capturedHtml = includeSnapshot
+            ? captureSanitizedPageSnapshot(document, pageUrl)
+            : undefined;
+          const bgRes = await sendBackground<ShareLinkActionResult>("CREATE_SHARE_LINK", {
+            origin,
+            pageUrl,
+            includeSnapshot,
+            capturedHtml,
+          });
+          if (bgRes.ok && bgRes.data) {
+            return bgRes.data;
+          }
+          return createShareLink({
+            studioUrl,
+            apiUrl: cloudApiUrl,
+            pageUrl,
+            origin,
+            session: currentSession,
+            includeSnapshot,
+            capturedHtml,
+          });
         },
       },
       {

@@ -149,7 +149,9 @@ export type BackgroundAction =
   | "OPEN_STUDIO"
   | "OPEN_SIDEPANEL"
   | "TOGGLE_EDIT_MODE"
-  | "GET_RECENT_TRACES";
+  | "GET_RECENT_TRACES"
+  | "CREATE_SHARE_LINK"
+  | "CAPTURE_PAGE_SNAPSHOT";
 
 export interface BackgroundRequest<T = unknown> {
   action: BackgroundAction;
@@ -242,6 +244,22 @@ export interface CloudSyncResult {
   appliedRules: number;
   conflicts: number;
   message: string;
+}
+
+export interface CreateShareLinkActionPayload {
+  origin?: string;
+  pageUrl?: string;
+  includeSnapshot?: boolean;
+  capturedHtml?: string;
+}
+
+export interface ShareLinkActionResult {
+  shareUrl: string;
+  whatsappUrl: string;
+  mode: "hosted" | "encoded";
+  hasCapturedHtml: boolean;
+  shareToken?: string;
+  expiresAt?: string;
 }
 
 export function isAllowedStudioOrigin(origin: string): boolean {

@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ArrowRight,
+  Copy,
   ExternalLink,
+  MessageCircle,
   Moon,
   MousePointerClick,
   PanelRight,
+  Share2,
   Sun,
 } from "lucide-react";
 import { VOCABULARY, type ActiveSessionSnapshot } from "@resplayer/shared";
@@ -17,6 +20,7 @@ import {
   type ExtensionOriginRecord,
   type ExtensionSettings,
   type OriginStatePayload,
+  type ShareLinkActionResult,
 } from "../shared/types";
 
 function sendBg<T = unknown>(
@@ -39,6 +43,11 @@ export function PopupApp(): React.ReactElement {
   const [record, setRecord] = useState<ExtensionOriginRecord | null>(null);
   const [session, setSession] = useState<ActiveSessionSnapshot | null>(null);
   const [settings, setSettings] = useState<ExtensionSettings>(DEFAULT_EXTENSION_SETTINGS);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [includeSnapshot, setIncludeSnapshot] = useState(false);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareStatus, setShareStatus] = useState<string | null>(null);
+  const [shareResult, setShareResult] = useState<(ShareLinkActionResult & { includeSnapshot: boolean }) | null>(null);
 
   const loadState = useCallback(async () => {
     const res = await sendBg<OriginStatePayload>("GET_ORIGIN_STATE");
@@ -92,6 +101,60 @@ export function PopupApp(): React.ReactElement {
     const next = settings.theme === "dark" ? "light" : "dark";
     await sendBg("SAVE_SETTINGS", { theme: next });
     await loadState();
+  };
+
+  const ensureShareLink = async (): Promise<ShareLinkActionResult | null> => {
+    if (!origin) return null;
+    if (shareResult && shareResult.includeSnapshot === includeSnapshot) {
+      return shareResult;
+    }
+    setShareBusy(true);
+    setShareStatus(null);
+    let capturedHtml: string | undefined;
+    let pageUrl: string | undefined;
+    if (includeSnapshot) {
+      const snap = await sendBg<{ html: string; pageUrl: string }>("CAPTURE_PAGE_SNAPSHOT");
+      if (snap.ok && snap.data) {
+        capturedHtml = snap.data.html;
+        pageUrl = snap.data.pageUrl;
+      }
+    }
+    const res = await sendBg<ShareLinkActionResult>("CREATE_SHARE_LINK", {
+      origin,
+      pageUrl,
+      includeSnapshot,
+      capturedHtml,
+    });
+    setShareBusy(false);
+    if (!res.ok || !res.data) {
+      setShareStatus(res.error || "Could not create share link.");
+      return null;
+    }
+    setShareResult({ includeSnapshot, ...res.data });
+    return res.data;
+  };
+
+  const handleCopyShareLink = async () => {
+    const result = await ensureShareLink();
+    if (!result) return;
+    try {
+      await navigator.clipboard.writeText(result.shareUrl);
+      setShareStatus(
+        result.mode === "hosted"
+          ? result.hasCapturedHtml
+            ? "Short link with snapshot copied."
+            : "Short link copied."
+          : "Self-contained offline link copied."
+      );
+    } catch {
+      setShareStatus("Link ready below to copy.");
+    }
+  };
+
+  const handleWhatsappShare = async () => {
+    const result = await ensureShareLink();
+    if (!result) return;
+    window.open(result.whatsappUrl, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -151,6 +214,73 @@ export function PopupApp(): React.ReactElement {
           <MousePointerClick size={16} />
           {VOCABULARY.editPageCta}
         </button>
+
+        <button
+          type="button"
+          data-testid="resplayer-share-btn"
+          aria-expanded={shareOpen}
+          className="rl-btn rl-btn--secondary rl-btn--sm"
+          style={{ width: "100%" }}
+          disabled={!origin}
+          onClick={() => setShareOpen((v) => !v)}
+        >
+          <Share2 size={14} />
+          Share
+        </button>
+
+        {shareOpen && (
+          <div className="pp-share-panel" data-testid="resplayer-share-popover">
+            <label className="pp-share-check">
+              <input
+                type="checkbox"
+                checked={includeSnapshot}
+                onChange={(e) => {
+                  setIncludeSnapshot(e.target.checked);
+                  setShareResult(null);
+                  setShareStatus(null);
+                }}
+              />
+              <span>Include page snapshot (for logged-in pages)</span>
+            </label>
+            <p className="pp-share-note">
+              Scripts and password values are stripped automatically.
+            </p>
+            {shareResult && shareResult.includeSnapshot === includeSnapshot && (
+              <input
+                type="text"
+                readOnly
+                className="pp-select"
+                aria-label="Generated share link"
+                value={shareResult.shareUrl}
+              />
+            )}
+            {shareStatus && (
+              <p className="pp-share-status" role="status" aria-live="polite">
+                {shareStatus}
+              </p>
+            )}
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <button
+                type="button"
+                className="rl-btn rl-btn--primary rl-btn--sm"
+                style={{ width: "100%" }}
+                disabled={shareBusy}
+                onClick={() => void handleCopyShareLink()}
+              >
+                <Copy size={13} /> {shareBusy ? "Creating..." : "Copy share link"}
+              </button>
+              <button
+                type="button"
+                className="rl-btn rl-btn--secondary rl-btn--sm"
+                style={{ width: "100%" }}
+                disabled={shareBusy}
+                onClick={() => void handleWhatsappShare()}
+              >
+                <MessageCircle size={13} /> Share on WhatsApp
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="rl-mode-switch" role="group" aria-label="Preview mode" style={{ width: "100%" }}>
           <button

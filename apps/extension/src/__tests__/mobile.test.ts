@@ -12,9 +12,20 @@ import {
 import { installNetworkInterceptor, resolvePreviewRequest } from "../shared/interceptor";
 import { removeRuleFromSession, toggleRuleInSession } from "../shared/rule-builder";
 import {
+  buildWhatsappShareUrl,
+  captureSanitizedPageSnapshot,
+  createShareLink,
+  encodeEditsBase64Url,
+  MAX_CAPTURED_SNAPSHOT_BYTES,
+} from "../shared/share-link";
+import {
   createOriginScopedStorage,
   createPreviewBridge,
+  getClearedShareKey,
+  getHydratedShareKey,
   getStorageKeysForOrigin,
+  hydrateInitialShareEdits,
+  markShareCleared,
   normalizeImportedRule,
   PREVIEW_CMD_TYPE,
   PREVIEW_STATE_TYPE,
@@ -590,5 +601,322 @@ describe("Preview iframe scoped storage, proxy routing & postMessage bridge", ()
       livePreviewBypass: false,
       rules: [],
     });
+  });
+
+  it("hydrates window.__RESPLAYER_INITIAL_EDITS__ synchronously into scoped localStorage and respects cleared marker", () => {
+    const localStorage = createMemoryStorage();
+    const sessionStorage = createMemoryStorage();
+    const win = { localStorage, sessionStorage };
+    const targetOrigin = "https://dashboard.example.com";
+    const shareToken = "AbCdEf12345678";
+    const storage = createOriginScopedStorage(targetOrigin, win);
+
+    const first = hydrateInitialShareEdits({
+      win,
+      storage,
+      targetOrigin,
+      shareToken,
+      initialEdits: {
+        sessionName: "Client Q4",
+        targetOrigin,
+        targetUrl: "https://dashboard.example.com/reports",
+        rules: [
+          {
+            id: "r_bal",
+            originalPreview: "$12,450.00",
+            editedPreview: "$48,900.00",
+            domSelector: "#balance",
+          },
+        ],
+      },
+    });
+
+    expect(first.hydrated).toBe(true);
+    expect(first.cleared).toBe(false);
+    expect(first.session?.sessionName).toBe("Client Q4");
+    expect(first.session?.rules[0]?.domPatch?.fallbackTextAnchor).toBe(true);
+    expect(localStorage.getItem(getHydratedShareKey(shareToken))).toBe("1");
+
+    // Scoped localStorage persists synchronously across reloads
+    const persisted = storage.readSession();
+    expect(persisted?.rules).toHaveLength(1);
+    expect(persisted?.rules[0]?.editedPreview).toBe("$48,900.00");
+
+    // Simulate user tweaking the saved session locally; reload must NOT overwrite it
+    storage.writeSession({
+      ...persisted!,
+      rules: [
+        {
+          ...persisted!.rules[0]!,
+          editedPreview: "$55,000.00",
+        },
+      ],
+    });
+    const reload = hydrateInitialShareEdits({
+      win,
+      storage,
+      targetOrigin,
+      shareToken,
+      initialEdits: {
+        sessionName: "Client Q4",
+        rules: [{ id: "r_bal", originalPreview: "$12,450.00", editedPreview: "$48,900.00" }],
+      },
+    });
+    expect(reload.hydrated).toBe(false);
+    expect(reload.session?.rules[0]?.editedPreview).toBe("$55,000.00");
+
+    // Clear saved edits sets __resplayer_cleared_share__:<token>="1" and clears scoped storage
+    markShareCleared(shareToken, win);
+    storage.clearSession();
+    storage.writeViews([]);
+    expect(localStorage.getItem(getClearedShareKey(shareToken))).toBe("1");
+    expect(storage.readSession()).toBeNull();
+
+    // Reload after clearing must NOT re-hydrate
+    const afterClear = hydrateInitialShareEdits({
+      win,
+      storage,
+      targetOrigin,
+      shareToken,
+      initialEdits: {
+        sessionName: "Client Q4",
+        rules: [{ id: "r_bal", originalPreview: "$12,450.00", editedPreview: "$48,900.00" }],
+      },
+    });
+    expect(afterClear.hydrated).toBe(false);
+    expect(afterClear.cleared).toBe(true);
+    expect(afterClear.session).toBeNull();
+  });
+});
+
+describe("Share link creation & sanitized page snapshot capture", () => {
+  it("captureSanitizedPageSnapshot clones without mutating, strips HUD/scripts/on*/passwords, resolves relative URLs, and caps <= 400 KB", () => {
+    const removed: string[] = [];
+    const attrsOf = (entries: Record<string, string>) => {
+      const map = new Map(Object.entries(entries));
+      return {
+        map,
+        get attributes() {
+          return Array.from(map.entries()).map(([name, value]) => ({ name, value }));
+        },
+        getAttribute: (name: string) => map.get(name) ?? null,
+        setAttribute: (name: string, value: string) => {
+          map.set(name, value);
+        },
+        removeAttribute: (name: string) => {
+          map.delete(name);
+        },
+      };
+    };
+
+    const hudNode = {
+      tagName: "DIV",
+      id: "resplayer-hud-root",
+      remove: () => removed.push("hud"),
+      ...attrsOf({ id: "resplayer-hud-root" }),
+    };
+    const scriptNode = {
+      tagName: "SCRIPT",
+      remove: () => removed.push("script"),
+      ...attrsOf({ src: "/app.js" }),
+    };
+    const iframeNode = {
+      tagName: "IFRAME",
+      remove: () => removed.push("iframe"),
+      ...attrsOf({ src: "https://ads.example.com" }),
+    };
+    const metaCspNode = {
+      tagName: "META",
+      remove: () => removed.push("meta-csp"),
+      ...attrsOf({ "http-equiv": "Content-Security-Policy", content: "default-src 'self'" }),
+    };
+    const linkCssNode = {
+      tagName: "LINK",
+      ...attrsOf({ rel: "stylesheet", href: "/assets/app.css" }),
+    };
+    const imgNode = {
+      tagName: "IMG",
+      ...attrsOf({ src: "/img/logo.png", onerror: "alert(1)" }),
+    };
+    const anchorBadNode = {
+      tagName: "A",
+      ...attrsOf({ href: "javascript:alert(1)", onclick: "alert(2)" }),
+    };
+    const pwNode = {
+      tagName: "INPUT",
+      value: "TopSecretPassword",
+      ...attrsOf({ type: "password", value: "TopSecretPassword" }),
+    };
+    const textNode = {
+      tagName: "INPUT",
+      value: "alex@example.com",
+      ...attrsOf({ type: "text", value: "alex@example.com" }),
+    };
+
+    const allNodes = [
+      linkCssNode,
+      imgNode,
+      anchorBadNode,
+      pwNode,
+      textNode,
+      metaCspNode,
+    ];
+
+    const fakeClone = {
+      tagName: "HTML",
+      ...attrsOf({ lang: "en", onload: "evil()" }),
+      querySelector: (sel: string) => (sel === "#resplayer-hud-root" ? hudNode : null),
+      querySelectorAll: (sel: string) => {
+        if (sel === "#resplayer-hud-root") return [hudNode];
+        if (sel === "script") return [scriptNode];
+        if (sel === "iframe") return [iframeNode];
+        if (sel === "meta") return [metaCspNode];
+        if (sel === "*") return allNodes;
+        return [];
+      },
+      get outerHTML() {
+        return `<html lang="en"><head><link rel="stylesheet" href="${linkCssNode.getAttribute("href")}"><style>.bal{color:#0B57D0}</style></head><body><img src="${imgNode.getAttribute("src")}"><a href="${anchorBadNode.getAttribute("href")}">x</a><input type="password" value="${pwNode.getAttribute("value")}"><input type="text" value="${textNode.getAttribute("value")}"><div>${"$12,450.00"}</div></body></html>`;
+      },
+    };
+
+    const cloneNode = vi.fn(() => fakeClone);
+    const fakeDoc = {
+      documentElement: { cloneNode },
+    } as unknown as Document;
+
+    const snapshot = captureSanitizedPageSnapshot(
+      fakeDoc,
+      "https://dashboard.example.com/reports/q4"
+    );
+
+    expect(cloneNode).toHaveBeenCalledWith(true);
+    expect(removed).toContain("hud");
+    expect(removed).toContain("script");
+    expect(removed).toContain("iframe");
+    expect(removed).toContain("meta-csp");
+    expect(fakeClone.getAttribute("onload")).toBeNull();
+    expect(imgNode.getAttribute("onerror")).toBeNull();
+    expect(anchorBadNode.getAttribute("onclick")).toBeNull();
+    expect(anchorBadNode.getAttribute("href")).toBe("");
+    expect(pwNode.getAttribute("value")).toBe("");
+    expect(pwNode.value).toBe("");
+    expect(textNode.getAttribute("value")).toBe("alex@example.com");
+    expect(linkCssNode.getAttribute("href")).toBe(
+      "https://dashboard.example.com/assets/app.css"
+    );
+    expect(imgNode.getAttribute("src")).toBe(
+      "https://dashboard.example.com/img/logo.png"
+    );
+    expect(snapshot).toContain("<style>.bal{color:#0B57D0}</style>");
+    expect(snapshot).toContain("$12,450.00");
+    expect(snapshot).not.toContain("TopSecretPassword");
+    expect(Buffer.byteLength(snapshot, "utf8")).toBeLessThanOrEqual(
+      MAX_CAPTURED_SNAPSHOT_BYTES
+    );
+  });
+
+  it("createShareLink uses hosted short URL on success and falls back cleanly to encoded offline link + WhatsApp URL", async () => {
+    const sampleSession: ActiveSessionSnapshot = {
+      enabled: true,
+      livePreviewBypass: false,
+      sessionId: "sess_share",
+      sessionName: "Client Q4",
+      origin: "https://dashboard.example.com",
+      rules: [
+        {
+          id: "r1",
+          sessionId: "sess_share",
+          name: "Balance edit",
+          originalPreview: "$12,450.00",
+          editedPreview: "$48,900.00",
+          enabled: true,
+          priority: 100,
+          mode: "DOM_PATCH",
+          matchType: "GLOB",
+          urlPattern: "*",
+          httpMethod: "ANY",
+          statusCode: 200,
+          responseHeaders: { Authorization: "Bearer secret_header_token" },
+          inlinePayload: { apiKey: "sk_live_secret_key" },
+          domSelector: "#balance",
+          version: 1,
+        },
+      ],
+    };
+
+    const okFetch = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const sentBody = String(init?.body ?? "");
+      expect(sentBody).not.toContain("secret_header_token");
+      expect(sentBody).not.toContain("sk_live_secret_key");
+      return new Response(
+        JSON.stringify({
+          shareToken: "ShortTok123456",
+          expiresAt: "2027-01-05T00:00:00.000Z",
+          hasCapturedHtml: true,
+        }),
+        { status: 201, headers: { "Content-Type": "application/json" } }
+      );
+    }) as unknown as typeof fetch;
+
+    const hosted = await createShareLink({
+      studioUrl: "https://hydramagmenace.github.io/resplayer/",
+      apiUrl: "https://resplayer-api.vercel.app/",
+      pageUrl: "https://dashboard.example.com/reports",
+      origin: "https://dashboard.example.com",
+      session: sampleSession,
+      includeSnapshot: true,
+      capturedHtml: "<div>$12,450.00</div>",
+      fetchImpl: okFetch,
+    });
+
+    expect(hosted.mode).toBe("hosted");
+    expect(hosted.hasCapturedHtml).toBe(true);
+    expect(hosted.shareUrl).toBe(
+      "https://hydramagmenace.github.io/resplayer/open/?s=ShortTok123456&client=1"
+    );
+    expect(hosted.whatsappUrl).toBe(
+      buildWhatsappShareUrl(hosted.shareUrl, "dashboard.example.com")
+    );
+    expect(hosted.whatsappUrl).toContain("https://wa.me/?text=");
+
+    // Offline / network failure fallback
+    const offlineFetch = vi.fn(async () => {
+      throw new Error("network down");
+    }) as unknown as typeof fetch;
+
+    const offline = await createShareLink({
+      studioUrl: "https://hydramagmenace.github.io/resplayer",
+      apiUrl: "https://resplayer-api.vercel.app",
+      pageUrl: "https://dashboard.example.com/reports",
+      origin: "https://dashboard.example.com",
+      session: sampleSession,
+      includeSnapshot: false,
+      fetchImpl: offlineFetch,
+    });
+
+    expect(offline.mode).toBe("encoded");
+    expect(offline.hasCapturedHtml).toBe(false);
+    expect(offline.shareUrl).toContain(
+      "https://hydramagmenace.github.io/resplayer/open/?url=https%3A%2F%2Fdashboard.example.com%2Freports&client=1#edits="
+    );
+    expect(offline.whatsappUrl).toContain(encodeURIComponent(offline.shareUrl));
+
+    // Verify encoded base64url envelope decodes cleanly and redacted secrets
+    const fragment = offline.shareUrl.split("#edits=")[1]!;
+    const expected = encodeEditsBase64Url({
+      sessionName: "Client Q4",
+      rules: sampleSession.rules,
+    });
+    expect(fragment).toBe(expected);
+    const decoded = JSON.parse(
+      Buffer.from(
+        fragment.replace(/-/g, "+").replace(/_/g, "/"),
+        "base64"
+      ).toString("utf8")
+    );
+    expect(decoded.v).toBe(1);
+    expect(decoded.sessionName).toBe("Client Q4");
+    expect(decoded.rules[0].responseHeaders.Authorization).toBe("[REDACTED]");
+    expect(decoded.rules[0].inlinePayload.apiKey).toBe("[REDACTED]");
   });
 });
